@@ -1,0 +1,25 @@
+# Build hasil kompilasi
+[Bb]in/
+[Oo]bj/
+terbit/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userprefs
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+
+# NuGet
+*.nupkg
+packages/
+project.lock.json
+
+# macOS
+.DS_Store
+
+# Log
+*.log
