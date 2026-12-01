@@ -1,49 +1,36 @@
-using Aplikasi.Services;
-using Logika.Contoh;
-
 namespace Aplikasi;
 
 /// <summary>
-/// CONTOH SAJA. Memperlihatkan pola: form disusun lewat kode (tanpa designer), tidak berisi logika
-/// (semuanya di proyek Logika), dan menerima penyimpanan lewat konstruktor kelas logika. Ganti isinya
-/// dengan tampilan aplikasi kelompok Anda; hapus bagian yang memakai Logika.Contoh bersama folder itu.
+/// Form utama aplikasi ANATOMIA. Ini adalah titik awal tampilan aplikasi.
+/// Seluruh logika aplikasi berada di proyek Logika; form ini hanya
+/// bertanggung jawab menampilkan antarmuka dan memanggil kelas dari Logika.
 /// </summary>
 public class FormUtama : Form
 {
-    private readonly Penghitung _penghitung;
-    private readonly Label _label;
-
     public FormUtama()
     {
-        _penghitung = new Penghitung(new PenyimpananBerkas("ProyekAkhirContoh"));
-
-        Text = "Kerangka Proyek Akhir (contoh)";
-        ClientSize = new Size(480, 240);
+        Text = "ANATOMIA — Belajar Anatomi Tubuh Manusia";
+        ClientSize = new Size(800, 500);
         StartPosition = FormStartPosition.CenterScreen;
+        Font = new Font("Segoe UI", 14F, FontStyle.Regular, GraphicsUnit.Point);
 
-        _label = new Label
+        var judul = new Label
         {
+            Text = "ANATOMIA",
+            Font = new Font("Segoe UI", 32F, FontStyle.Bold),
             AutoSize = true,
-            Font = new Font("Segoe UI", 18),
-            Location = new Point(30, 40),
-        };
-        var tombol = new Button
-        {
-            Text = "Tambah",
-            Font = new Font("Segoe UI", 14),
-            Size = new Size(160, 52),
-            Location = new Point(30, 130),
-        };
-        tombol.Click += (_, _) =>
-        {
-            _penghitung.Tambah();
-            Perbarui();
+            Location = new Point(40, 40),
         };
 
-        Controls.Add(_label);
-        Controls.Add(tombol);
-        Perbarui();
+        var subjudul = new Label
+        {
+            Text = "Aplikasi Pembelajaran Anatomi Tubuh Manusia untuk Siswa SMP",
+            Font = new Font("Segoe UI", 16F),
+            AutoSize = true,
+            Location = new Point(42, 100),
+        };
+
+        Controls.Add(judul);
+        Controls.Add(subjudul);
     }
-
-    private void Perbarui() => _label.Text = $"Nilai tersimpan: {_penghitung.Nilai}";
 }

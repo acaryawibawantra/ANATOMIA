@@ -6,7 +6,7 @@ namespace Aplikasi.Services;
 /// <summary>
 /// KERANGKA (sudah disediakan): IPenyimpanan di atas berkas JSON di folder %AppData%\&lt;namaAplikasi&gt;.
 /// Data hanya tersimpan di komputer pengguna (tidak dikirim ke mana pun), sehingga tidak ada data pribadi
-/// yang kita kumpulkan. Ganti <c>namaAplikasi</c> dengan nama aplikasi kelompok Anda.
+/// yang kita kumpulkan.
 /// </summary>
 public class PenyimpananBerkas : IPenyimpanan
 {
