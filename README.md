@@ -29,19 +29,100 @@
 
 ## Rancangan
 
-Jelaskan singkat arsitektur aplikasi dan pola desain yang dipakai (mis. Strategy untuk penilaian). Tempel diagram kelas (Mermaid)
-yang cocok dengan kode.
+ANATOMIA memisahkan logika (proyek `Logika`) dari tampilan (proyek `Aplikasi`). Logika tidak tahu apa pun tentang WinForms. Pola desain yang dipakai: **Strategy** (IStrategiPenilaian) dan **Observer/Event** (event di Logika).
+
+### Struktur folder `src/Logika/`
+
+```
+src/Logika/
+├── Models/              Kelas domain anatomi (K1, K2)
+│   ├── Organ.cs         (induk)
+│   ├── OrganPencernaan.cs
+│   ├── OrganPernapasan.cs
+│   ├── OrganPeredaranDarah.cs
+│   └── SistemOrgan.cs  (komposisi: has-a List<Organ>)
+├── Pertanyaan/          Jenis-jenis pertanyaan (K3)
+│   ├── Pertanyaan.cs  (abstract)
+│   ├── PilihanGanda.cs
+│   ├── BenarSalah.cs
+│   └── IsianSingkat.cs
+├── Animasi/            Sistem animasi & checkpoint (inti keunikan)
+│   ├── Animasi.cs      (event CheckpointTercapai, AnimasiSelesai)
+│   ├── Checkpoint.cs
+│   └── Frame.cs
+├── Penilaian/          Strategi penilaian (K4)
+│   ├── IStrategiPenilaian.cs
+│   ├── PenilaianBiasa.cs
+│   └── PenilaianBerbobot.cs
+├── Services/           Manager skor & progres (K4, K6)
+│   ├── ManagerSkor.cs
+│   └── ManagerProgres.cs
+├── Events/             EventArgs custom (K6)
+│   ├── SkorBerubahEventArgs.cs
+│   ├── LevelSelesaiEventArgs.cs
+│   └── CheckpointTercapaiEventArgs.cs
+├── Exceptions/         Exception kustom (K5)
+│   ├── JawabanTidakValidException.cs
+│   └── BerkasRusakException.cs
+├── IPenyimpanan.cs     (kerangka, interface penyimpanan)
+└── PenyimpananMemori.cs
+```
+
+### Konvensi penamaan
+
+| Elemen | Aturan | Contoh |
+|---|---|---|
+| Kelas & file | `PascalCase` (1 kelas per file) | `OrganPencernaan.cs` |
+| Namespace | sesuai folder | `Logika.Models`, `Logika.Pertanyaan` |
+| Field | `_camelCase` (private) | `_organ`, `_frame` |
+| Properti | `PascalCase` | `Nama`, `Skor` |
+| Method | `PascalCase` | `PeriksaJawaban`, `TambahSkor` |
+| Interface | awalan `I` | `IPenyimpanan`, `IStrategiPenilaian` |
+| Exception | akhiran `Exception` | `JawabanTidakValidException` |
+| EventArgs | akhiran `EventArgs` | `SkorBerubahEventArgs` |
+
+### Diagram kelas (awal)
 
 ```mermaid
 classDiagram
-    class Induk {
-        <<abstract>>
+    class Organ {
+        <<base>>
+        +string Nama
+        +string Letak
+        +string Fungsi
+        +ToString()
     }
-    Induk <|-- TurunanA
-    Induk <|-- TurunanB
-```
+    Organ <|-- OrganPencernaan
+    Organ <|-- OrganPernapasan
+    Organ <|-- OrganPeredaranDarah
+    SistemOrgan "1" *-- "n" Organ
 
-TULIS_DI_SINI
+    class Pertanyaan {
+        <<abstract>>
+        +string Teks
+        +bool PeriksaJawaban(string)
+        +string DapatkanFeedback(bool)
+    }
+    Pertanyaan <|-- PilihanGanda
+    Pertanyaan <|-- BenarSalah
+    Pertanyaan <|-- IsianSingkat
+
+    class IStrategiPenilaian {
+        <<interface>>
+        +int HitungSkor(int,int,int)
+    }
+    IStrategiPenilaian <|.. PenilaianBiasa
+    IStrategiPenilaian <|.. PenilaianBerbobot
+
+    class Animasi {
+        +event CheckpointTercapai
+        +event AnimasiSelesai
+        +Checkpoint Lanjut()
+    }
+    Animasi "1" *-- "n" Frame
+    Animasi "1" *-- "n" Checkpoint
+    Checkpoint --> Pertanyaan
+```
 
 ## Cara menjalankan (untuk pengembang)
 
