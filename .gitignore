@@ -23,4 +23,9 @@ project.lock.json
 
 # Log
 *.log
+
+# Backup kode lokal (referensi tim, tidak di-track)
 BACKUP-KODE-STUB-LOGIKA.docx
+
+# File temp Office (~$)
+~$*
