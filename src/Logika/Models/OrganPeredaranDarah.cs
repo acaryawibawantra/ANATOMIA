@@ -1,14 +1,9 @@
 namespace Logika.Models;
 
-// =============================================================================
-// TASK: K2 (Komposisi & Pewarisan) — PIC: Adhua
-// Buat apa: Turunan dari Organ untuk sistem peredaran darah (mis. jantung, arteri).
-// Yang harus dilakukan:
-//   - Panggil base(...) di konstruktor.
-//   - Tambah properti khusus (mis. JenisPembuluh, tekanan).
-//   - Override ToString().
-// =============================================================================
-public class OrganPeredaranDarah : Organ
+public sealed class OrganPeredaranDarah : Organ
 {
-    // Tulis kode di sini.
+    public OrganPeredaranDarah(string nama, string letak, string fungsi, string gambarPath)
+        : base(nama, letak, fungsi, gambarPath)
+    {
+    }
 }
