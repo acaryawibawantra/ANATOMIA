@@ -6,4 +6,7 @@ public sealed class OrganPeredaranDarah : Organ
         : base(nama, letak, fungsi, gambarPath)
     {
     }
+
+    public override string JelaskanProsesUtama()
+        => $"Pengaliran darah ke seluruh tubuh dan paru-paru melalui {Nama}.";
 }

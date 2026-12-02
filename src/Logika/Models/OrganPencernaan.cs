@@ -1,4 +1,3 @@
-
 namespace Logika.Models;
 
 public sealed class OrganPencernaan : Organ
@@ -7,4 +6,7 @@ public sealed class OrganPencernaan : Organ
         : base(nama, letak, fungsi, gambarPath)
     {
     }
+
+    public override string JelaskanProsesUtama()
+        => $"Pencernaan makanan dan penyerapan nutrisi pada {Nama}.";
 }

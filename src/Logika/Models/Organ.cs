@@ -54,6 +54,9 @@ public abstract class Organ
         _daftarBagian.Add(nilai);
     }
 
+    /// <summary>Menjelaskan proses utama organ ini. Di-override oleh tiap turunan.</summary>
+    public abstract string JelaskanProsesUtama();
+
     public override string ToString() => $"{Nama} ({Letak})";
 
     protected static string ValidasiWajib(string nilai, string namaParameter)
