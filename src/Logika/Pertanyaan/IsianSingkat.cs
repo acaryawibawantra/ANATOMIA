@@ -1,13 +1,33 @@
 namespace Logika.Pertanyaan;
 
-// =============================================================================
-// TASK: K3 (Polimorfisme) — PIC: Kevin
-// Buat apa: Pertanyaan isian singkat (satu kata/frasa kunci).
-// Yang harus dilakukan:
-//   - Override PeriksaJawaban & DapatkanFeedback.
-//   - Override ToString().
-// =============================================================================
 public class IsianSingkat : Pertanyaan
 {
-    // Tulis kode di sini.
+    private readonly string _jawabanBenar;
+
+    public IsianSingkat(
+        string teks,
+        string jawabanBenar
+    ) : base(teks)
+    {
+        _jawabanBenar = jawabanBenar;
+    }
+
+    public override bool PeriksaJawaban(string jawaban)
+    {
+        return string.Equals(
+            jawaban?.Trim(),
+            _jawabanBenar.Trim(),
+            StringComparison.OrdinalIgnoreCase
+        );
+    }
+
+    public override string DapatkanJawabanBenar()
+    {
+        return _jawabanBenar;
+    }
+
+    public override string ToString()
+    {
+        return $"Isian Singkat: {Teks}";
+    }
 }

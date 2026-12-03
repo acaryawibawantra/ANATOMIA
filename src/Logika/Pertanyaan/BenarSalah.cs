@@ -1,13 +1,30 @@
 namespace Logika.Pertanyaan;
 
-// =============================================================================
-// TASK: K3 (Polimorfisme) — PIC: Kevin
-// Buat apa: Pertanyaan benar/salah.
-// Yang harus dilakukan:
-//   - Override PeriksaJawaban & DapatkanFeedback.
-//   - Override ToString().
-// =============================================================================
 public class BenarSalah : Pertanyaan
 {
-    // Tulis kode di sini.
+    private readonly bool _jawabanBenar;
+
+    public BenarSalah(
+        string teks,
+        bool jawabanBenar
+    ) : base(teks)
+    {
+        _jawabanBenar = jawabanBenar;
+    }
+
+    public override bool PeriksaJawaban(string jawaban)
+    {
+        return bool.TryParse(jawaban, out bool hasil)
+            && hasil == _jawabanBenar;
+    }
+
+    public override string DapatkanJawabanBenar()
+    {
+        return _jawabanBenar ? "Benar" : "Salah";
+    }
+
+    public override string ToString()
+    {
+        return $"Benar/Salah: {Teks}";
+    }
 }
