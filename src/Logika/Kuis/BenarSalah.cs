@@ -1,4 +1,4 @@
-namespace Logika.Pertanyaan;
+namespace Logika.Kuis;
 
 public class BenarSalah : Pertanyaan
 {

@@ -41,12 +41,12 @@ src/Logika/
 │   ├── OrganPernapasan.cs
 │   ├── OrganPeredaranDarah.cs
 │   └── SistemOrgan.cs  (komposisi: has-a List<Organ>)
-├── Pertanyaan/          Jenis-jenis pertanyaan (K3)
+├── Kuis/               Jenis-jenis pertanyaan (K3)
 │   ├── Pertanyaan.cs  (abstract)
 │   ├── PilihanGanda.cs
 │   ├── BenarSalah.cs
 │   └── IsianSingkat.cs
-├── Animasi/            Sistem animasi & checkpoint (inti keunikan)
+├── Pemutaran/          Sistem animasi & checkpoint (inti keunikan)
 │   ├── Animasi.cs      (event CheckpointTercapai, AnimasiSelesai)
 │   ├── Checkpoint.cs
 │   └── Frame.cs
@@ -56,6 +56,7 @@ src/Logika/
 │   └── PenilaianBerbobot.cs
 ├── Services/           Manager skor & progres (K4, K6)
 │   ├── ManagerSkor.cs
+│   ├── SesiBelajar.cs  (orkestrasi sesi, K5 lifecycle)
 │   └── ManagerProgres.cs
 ├── Events/             EventArgs custom (K6)
 │   ├── SkorBerubahEventArgs.cs
@@ -73,7 +74,7 @@ src/Logika/
 | Elemen | Aturan | Contoh |
 |---|---|---|
 | Kelas & file | `PascalCase` (1 kelas per file) | `OrganPencernaan.cs` |
-| Namespace | sesuai folder | `Logika.Models`, `Logika.Pertanyaan` |
+| Namespace | sesuai folder | `Logika.Models`, `Logika.Kuis` |
 | Field | `_camelCase` (private) | `_organ`, `_frame` |
 | Properti | `PascalCase` | `Nama`, `Skor` |
 | Method | `PascalCase` | `PeriksaJawaban`, `TambahSkor` |

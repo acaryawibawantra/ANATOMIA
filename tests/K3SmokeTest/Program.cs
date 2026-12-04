@@ -1,5 +1,5 @@
 ﻿
-using Logika.Pertanyaan;
+using Logika.Kuis;
 
 Console.WriteLine("=== TEST K3 ANATOMIA ===");
 Console.WriteLine();

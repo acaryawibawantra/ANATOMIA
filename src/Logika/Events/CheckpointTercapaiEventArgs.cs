@@ -1,13 +1,20 @@
 namespace Logika.Events;
 
-// =============================================================================
-// TASK: K6 (Event) — PIC: Acarya
-// Buat apa: Data event saat checkpoint dalam animasi tercapai.
-// Yang harus dilakukan:
-//   - Simpan IndeksCheckpoint & JudulPertanyaan.
-//   - Dipakai untuk memunculkan popup kuis di form.
-// =============================================================================
+/// <summary>
+/// K6 — Data event saat checkpoint dalam animasi tercapai.
+/// Dipakai untuk memunculkan popup kuis di form: animasi berhenti, pertanyaan tampil.
+/// </summary>
 public class CheckpointTercapaiEventArgs : EventArgs
 {
-    // Tulis kode di sini.
+    public CheckpointTercapaiEventArgs(int indeksCheckpoint, string judulPertanyaan)
+    {
+        IndeksCheckpoint = indeksCheckpoint;
+        JudulPertanyaan = judulPertanyaan ?? string.Empty;
+    }
+
+    /// <summary>Indeks frame tempat animasi berhenti.</summary>
+    public int IndeksCheckpoint { get; }
+
+    /// <summary>Teks pertanyaan yang harus dijawab pengguna.</summary>
+    public string JudulPertanyaan { get; }
 }
