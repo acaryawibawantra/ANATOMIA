@@ -6,4 +6,7 @@ public sealed class OrganPernapasan : Organ
         : base(nama, letak, fungsi, gambarPath)
     {
     }
+
+    public override string JelaskanProsesUtama()
+        => $"Pertukaran udara dan gas (oksigen dan karbon dioksida) pada {Nama}.";
 }
