@@ -1,3 +1,8 @@
+using Aplikasi.Konten;
+using Aplikasi.Services;
+using Logika;
+using Logika.Services;
+
 namespace Aplikasi;
 
 internal static class Program
@@ -6,6 +11,13 @@ internal static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new FormUtama());
+
+        // Dependency injection sederhana: seluruh form memakai penyimpanan yang sama.
+        // PenyimpananBerkas menulis ke %AppData%\ANATOMIA (tidak mengirim data ke mana pun).
+        IPenyimpanan penyimpanan = new PenyimpananBerkas("ANATOMIA");
+        var managerSkor = new ManagerSkor(penyimpanan);
+        var managerProgres = new ManagerProgres(penyimpanan);
+
+        Application.Run(new FormUtama(DemoKonten.Semua(), managerSkor, managerProgres));
     }
 }
