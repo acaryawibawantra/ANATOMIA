@@ -205,6 +205,8 @@ public class FormVisualisasiAnatomi : FormLayar
             _hotspot[i].Aktif = i == indeks;
 
         var organ = _daftarOrgan[indeks];
+        _kanvas.GambarPath = organ.GambarPath;
+        _kanvas.Invalidate();
         _lblJudulHeader.Text = $"{_level.JudulSingkat} · {organ.Nama}";
         _chipBagian.Text = $"BAGIAN {indeks + 1} · DIPILIH";
         _lblNamaBagian.Text = organ.Nama;
@@ -377,6 +379,9 @@ public class FormVisualisasiAnatomi : FormLayar
 
         public JenisSistem Jenis { get; set; }
 
+        /// <summary>Berkas gambar organ terpilih (mis. "Images/lambung.png"). Bila kosong/absen dipakai ilustrasi vektor.</summary>
+        public string? GambarPath { get; set; }
+
         public Color WarnaIsi { get; set; } = Color.White;
 
         public float Zoom
@@ -398,7 +403,7 @@ public class FormVisualisasiAnatomi : FormLayar
             int cy = Height / 2 + 10;
             var area = new Rectangle(cx - sisi / 2, cy - sisi / 2, sisi, sisi);
 
-            Ilustrasi.Gambar(g, Jenis, area);
+            Ilustrasi.GambarOrgan(g, GambarPath, Jenis, area);
         }
     }
 }

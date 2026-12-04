@@ -43,6 +43,79 @@ public static class Ilustrasi
         _ => Tema.Hex("#D97706"),
     };
 
+    private static readonly Dictionary<string, Image?> SimpanGambar = new();
+
+    /// <summary>
+    /// Memuat berkas gambar organ dari folder <c>Assets</c> (mis. "Images/lambung.png").
+    /// Mengembalikan <c>null</c> bila berkas belum tersedia, agar pemanggil dapat memakai ilustrasi vektor.
+    /// Hasil disimpan di cache supaya berkas hanya dibaca sekali.
+    /// </summary>
+    public static Image? MuatGambar(string? gambarPath)
+    {
+        if (string.IsNullOrWhiteSpace(gambarPath))
+            return null;
+
+        string relatif = gambarPath
+            .Replace('/', Path.DirectorySeparatorChar)
+            .Replace('\\', Path.DirectorySeparatorChar);
+        string lengkap = Path.Combine(AppContext.BaseDirectory, "Assets", relatif);
+
+        if (SimpanGambar.TryGetValue(lengkap, out var tersimpan))
+            return tersimpan;
+
+        Image? gambar = null;
+
+        if (File.Exists(lengkap))
+        {
+            try
+            {
+                using var aliran = new FileStream(lengkap, FileMode.Open, FileAccess.Read);
+                using var asli = Image.FromStream(aliran);
+
+                // Disalin ke Bitmap agar gambar tidak bergantung pada aliran berkas yang sudah ditutup.
+                gambar = new Bitmap(asli);
+            }
+            catch (Exception)
+            {
+                gambar = null;
+            }
+        }
+
+        SimpanGambar[lengkap] = gambar;
+        return gambar;
+    }
+
+    /// <summary>
+    /// Menggambar satu organ: memakai berkas PNG bila tersedia (dipasang di tengah kotak dengan
+    /// rasio tetap), jika tidak ada kembali ke ilustrasi vektor sistem.
+    /// </summary>
+    public static void GambarOrgan(Graphics g, string? gambarPath, JenisSistem jenisFallback, Rectangle kotak)
+    {
+        var gambar = MuatGambar(gambarPath);
+
+        if (gambar is null)
+        {
+            Gambar(g, jenisFallback, kotak);
+            return;
+        }
+
+        var mode = g.SmoothingMode;
+        var interpolasi = g.InterpolationMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+
+        float skala = Math.Min((float)kotak.Width / gambar.Width, (float)kotak.Height / gambar.Height);
+        int lebar = Math.Max(1, (int)(gambar.Width * skala));
+        int tinggi = Math.Max(1, (int)(gambar.Height * skala));
+        int x = kotak.X + (kotak.Width - lebar) / 2;
+        int y = kotak.Y + (kotak.Height - tinggi) / 2;
+
+        g.DrawImage(gambar, new Rectangle(x, y, lebar, tinggi));
+
+        g.InterpolationMode = interpolasi;
+        g.SmoothingMode = mode;
+    }
+
     /// <summary>Menggambar ilustrasi sistem organ pada kotak yang diberikan.</summary>
     public static void Gambar(Graphics g, JenisSistem jenis, Rectangle kotak)
     {
