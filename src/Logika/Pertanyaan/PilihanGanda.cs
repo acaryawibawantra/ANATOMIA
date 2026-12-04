@@ -1,14 +1,37 @@
 namespace Logika.Pertanyaan;
 
-// =============================================================================
-// TASK: K3 (Polimorfisme) — PIC: Kevin
-// Buat apa: Pertanyaan pilihan ganda (A/B/C/D).
-// Yang harus dilakukan:
-//   - Override PeriksaJawaban & DapatkanFeedback.
-//   - Override ToString().
-//   - Tambah properti Pilihan (IReadOnlyList) & IndeksJawabanBenar.
-// =============================================================================
 public class PilihanGanda : Pertanyaan
 {
-    // Tulis kode di sini.
+    private readonly string _jawabanBenar;
+
+    public IReadOnlyList<string> Pilihan { get; }
+
+    public PilihanGanda(
+        string teks,
+        IEnumerable<string> pilihan,
+        string jawabanBenar
+    ) : base(teks)
+    {
+        Pilihan = pilihan.ToList().AsReadOnly();
+        _jawabanBenar = jawabanBenar;
+    }
+
+    public override bool PeriksaJawaban(string jawaban)
+    {
+        return string.Equals(
+            jawaban?.Trim(),
+            _jawabanBenar,
+            StringComparison.OrdinalIgnoreCase
+        );
+    }
+
+    public override string DapatkanJawabanBenar()
+    {
+        return _jawabanBenar;
+    }
+
+    public override string ToString()
+    {
+        return $"Pilihan Ganda: {Teks}";
+    }
 }
