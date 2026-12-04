@@ -129,7 +129,7 @@ public sealed class KanvasOrgan : KontrolDasar
     {
         // Skala & pusat diatur agar organ tidak terpotong di semua sudut putar
         // dan tidak tertutup daftar hotspot di sebelah kiri.
-        float skala = Dasar * _zoom * 0.375f;
+        float skala = Dasar * _zoom * 0.35f;
         float cx = Width / 2f + 168f;
         float cy = Height / 2f + 6f;
 

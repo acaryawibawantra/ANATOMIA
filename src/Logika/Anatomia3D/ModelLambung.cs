@@ -1,14 +1,15 @@
 namespace Logika.Anatomia3D;
 
 /// <summary>
-/// Model 3D lambung yang dibangun secara prosedural: tabung melengkung (kardia → fundus → badan →
-/// antrum → pilorus) dengan penampang membulat, ditambah penanda bagian penting.
-/// Dipakai agar lambung dapat diputar-putar tanpa perlu berkas model 3D.
+/// Model 3D lambung yang dibangun secara prosedural: kantong melengkung berbentuk J
+/// (kardia → fundus → badan → antrum → pilorus) dengan penampang pipih seperti lambung asli,
+/// ditambah penanda bagian penting. Dipakai agar lambung dapat diputar-putar tanpa berkas model 3D.
 /// </summary>
 public sealed class ModelLambung : ModelOrgan3D
 {
-    private const int Segmen = 20;
-    private const int Subdivisi = 3;
+    private const int Segmen = 30;      // jumlah titik keliling penampang (makin besar makin halus)
+    private const int Subdivisi = 4;    // jumlah irisan di tiap ruas jalur
+    private const float RasioTebal = 0.62f; // lambung pipih ke arah depan-belakang (elips, bukan bulat)
 
     private ModelLambung()
     {
@@ -36,16 +37,17 @@ public sealed class ModelLambung : ModelOrgan3D
 
     private void Susun()
     {
-        // Sumbu lambung: (titik, jari-jari) dari kardia menuju pilorus.
+        // Sumbu lambung: (titik, jari-jari) dari kardia, melengkung ke fundus, badan, antrum, pilorus.
+        // Jari-jari dibesarkan di fundus/badan lalu mengecil menuju pilorus agar tampak seperti kantong.
         var kontrol = new (Titik3 P, float R)[]
         {
-            (new Titik3(0.10f, 1.45f, 0f), 0.24f),   // kardia (pintu masuk)
-            (new Titik3(-0.55f, 1.15f, 0.06f), 0.62f), // fundus (kubah atas)
-            (new Titik3(-0.45f, 0.55f, 0.10f), 0.66f), // badan atas
-            (new Titik3(-0.10f, -0.05f, 0.06f), 0.62f), // badan tengah
-            (new Titik3(0.35f, -0.55f, 0f), 0.52f),   // badan bawah
-            (new Titik3(0.78f, -0.90f, -0.04f), 0.36f), // antrum pilorus
-            (new Titik3(1.05f, -1.05f, -0.06f), 0.20f), // pilorus
+            (new Titik3(0.32f, 1.28f, 0f), 0.20f),   // kardia (pintu masuk)
+            (new Titik3(-0.28f, 1.42f, 0f), 0.55f),  // fundus (kubah atas)
+            (new Titik3(-0.62f, 0.82f, 0f), 0.70f),  // badan atas
+            (new Titik3(-0.52f, 0.02f, 0f), 0.76f),  // badan tengah (paling lebar)
+            (new Titik3(-0.02f, -0.60f, 0f), 0.60f), // badan bawah
+            (new Titik3(0.58f, -0.96f, 0f), 0.40f),  // antrum
+            (new Titik3(1.00f, -1.04f, 0f), 0.17f),  // pilorus
         };
 
         var jalur = SampelJalur(kontrol);
@@ -79,7 +81,8 @@ public sealed class ModelLambung : ModelOrgan3D
                 double sudut = 2 * Math.PI * s / Segmen;
                 float cos = (float)Math.Cos(sudut);
                 float sin = (float)Math.Sin(sudut);
-                var titik = pusat + b * (radius * cos) + n * (radius * sin);
+                // Penampang elips: lebar penuh ke samping, lebih tipis ke arah depan-belakang.
+                var titik = pusat + b * (radius * cos) + n * (radius * sin * RasioTebal);
                 ring[s] = TambahTitik(titik, pusat);
             }
 
@@ -101,15 +104,15 @@ public sealed class ModelLambung : ModelOrgan3D
         TambahTutup(cincin[0], jalur[0].P, tangen[0] * -1f);
         TambahTutup(cincin[^1], jalur[^1].P, tangen[^1]);
 
-        TambahPenanda(Permukaan(jalur, arahB, arahN, 1, 125f), "Kardia",
+        TambahPenanda(Permukaan(jalur, arahB, arahN, 1, 120f), "Kardia",
             "Pintu masuk makanan dari kerongkongan ke lambung.");
-        TambahPenanda(Permukaan(jalur, arahB, arahN, 3, 65f), "Fundus",
+        TambahPenanda(Permukaan(jalur, arahB, arahN, 4, 70f), "Fundus",
             "Bagian atas lambung yang menampung gas hasil pencernaan.");
-        TambahPenanda(Permukaan(jalur, arahB, arahN, 9, 105f), "Badan lambung",
+        TambahPenanda(Permukaan(jalur, arahB, arahN, 10, 105f), "Badan lambung",
             "Bagian terbesar; makanan diaduk bersama asam lambung dan enzim.");
-        TambahPenanda(Permukaan(jalur, arahB, arahN, 15, 100f), "Antrum pilorus",
+        TambahPenanda(Permukaan(jalur, arahB, arahN, 17, 100f), "Antrum pilorus",
             "Bagian bawah yang mengaduk makanan menjadi bubur halus (kim).");
-        TambahPenanda(Permukaan(jalur, arahB, arahN, 18, 90f), "Pilorus",
+        TambahPenanda(Permukaan(jalur, arahB, arahN, 22, 90f), "Pilorus",
             "Katup otot yang mengatur makanan keluar menuju usus halus.");
 
         Selesaikan();
@@ -132,7 +135,7 @@ public sealed class ModelLambung : ModelOrgan3D
         double sudut = derajat * Math.PI / 180.0;
         float cos = (float)Math.Cos(sudut);
         float sin = (float)Math.Sin(sudut);
-        return pusat + arahB[indeks] * (radius * cos) + arahN[indeks] * (radius * sin);
+        return pusat + arahB[indeks] * (radius * cos) + arahN[indeks] * (radius * sin * RasioTebal);
     }
 
     private static List<(Titik3 P, float R)> SampelJalur((Titik3 P, float R)[] kontrol)
