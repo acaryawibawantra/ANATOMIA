@@ -130,7 +130,7 @@ public class FormUtama : FormLayar
             if (skorFinal >= 0)
             {
                 kartu.ChipTeks = "SELESAI";
-                kartu.TeksProgres = $"Video ✓ · Kuis final {skorFinal}/100";
+                kartu.TeksProgres = $"Video selesai · Kuis {skorFinal}/100";
                 kartu.Rasio = 1;
                 kartu.BintangTerisi = Bintang(skorFinal);
                 kartu.TeksCta = "Buka materi";
@@ -138,7 +138,7 @@ public class FormUtama : FormLayar
             else if (videoSelesai)
             {
                 kartu.ChipTeks = "SEDANG";
-                kartu.TeksProgres = "Video ✓ · Kuis final belum";
+                kartu.TeksProgres = "Video selesai · Kuis belum";
                 kartu.Rasio = 0.5;
                 kartu.BintangTerisi = 0;
                 kartu.TeksCta = "Lanjutkan";

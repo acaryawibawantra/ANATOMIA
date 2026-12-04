@@ -84,7 +84,7 @@ public class FormVisualisasiAnatomi : FormLayar
         var btnPetunjuk = TombolBaru("Petunjuk", GayaTombol.Terang, JenisIkon.Bantuan, 1204, 16, 130, 48, Tema.Header);
         btnPetunjuk.Click += (_, _) => TampilkanBantuan("Petunjuk halaman materi",
             "Klik titik bernomor di sebelah kiri untuk memilih bagian organ.\n" +
-            "Gunakan tombol + / − untuk memperbesar tampilan, dan tombol ↺ untuk mengembalikannya.\n" +
+            "Gunakan tombol + / − untuk memperbesar tampilan, dan tombol ulang untuk mengembalikannya.\n" +
             "Setelah paham, tekan tombol di panel kanan untuk menonton video dan kuis mini.");
 
         header.Controls.Add(btnMenu);
