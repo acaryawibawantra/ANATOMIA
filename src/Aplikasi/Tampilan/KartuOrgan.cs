@@ -57,11 +57,16 @@ public class KartuOrgan : KontrolDasar
         var kartu = new Rectangle(1, 1, Math.Max(1, Width - 2), Math.Max(1, Height - 2));
 
         // Bayangan lunak + badan kartu
-        if (!Terkunci)
-            Tema.GambarBayangan(g, kartu, Tema.RadiusKartu);
+        for (int i = 4; i >= 1; i--)
+        {
+            var lapis = new Rectangle(kartu.X, kartu.Y + i, kartu.Width, kartu.Height);
+            using var jalur = Tema.JalurBulat(lapis, Tema.RadiusKartu);
+            using var kuas = new SolidBrush(Color.FromArgb(3, Tema.WarnaBayangan));
+            g.FillPath(kuas, jalur);
+        }
 
         Color isi = Terkunci ? Tema.NetralTerang : Color.White;
-        Tema.GambarBulat(g, kartu, Tema.RadiusKartu, isi, Tema.NetralGaris, 1f);
+        Tema.GambarBulat(g, kartu, Tema.RadiusKartu, isi, Tema.NetralGaris, 1.5f);
 
         // Ilustrasi
         var areaIlustrasi = new Rectangle(pad, pad, Width - pad * 2, 190);

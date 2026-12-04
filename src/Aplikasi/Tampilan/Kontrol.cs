@@ -63,7 +63,7 @@ public class Kartu : Panel
 
     public Color? WarnaGaris { get; set; } = Tema.NetralGaris;
 
-    public float TebalGaris { get; set; } = 1f;
+    public float TebalGaris { get; set; } = 1.5f;
 
     public int Radius { get; set; } = Tema.RadiusKartu;
 
@@ -82,7 +82,15 @@ public class Kartu : Panel
         var isi = new Rectangle(1, 1, Math.Max(1, Width - 2), Math.Max(1, Height - 2));
 
         if (PakaiBayangan)
-            Tema.GambarBayangan(g, isi, Radius);
+        {
+            for (int i = 4; i >= 1; i--)
+            {
+                var lapis = new Rectangle(isi.X - i + 1, isi.Y + i - 1, isi.Width + i, isi.Height + i - 1);
+                using var jalur = Tema.JalurBulat(lapis, Radius);
+                using var kuas = new SolidBrush(Color.FromArgb(3, Tema.WarnaBayangan));
+                g.FillPath(kuas, jalur);
+            }
+        }
 
         Tema.GambarBulat(g, isi, Radius, WarnaIsi, WarnaGaris, TebalGaris);
     }

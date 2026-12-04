@@ -4,64 +4,52 @@ using System.Drawing.Text;
 namespace Aplikasi.Tampilan;
 
 /// <summary>
-/// Design token ANATOMIA + pemuat font.
-/// Palet "atlas medis": navy tinta sebagai struktur, kertas gading sebagai latar,
-/// dan satu aksen merah sebagai penekanan. Judul memakai serif (nuansa buku anatomi),
-/// isi memakai Nunito agar tetap ramah dibaca.
+/// Design token ANATOMIA (diambil dari Figma) + pemuat font custom (Baloo 2 &amp; Nunito).
+/// Seluruh warna, ukuran, jarak, dan bentuk dikumpulkan di sini agar tampilan konsisten.
 /// </summary>
 public static class Tema
 {
     // ---- Warna inti ----
-    public static readonly Color LatarHalaman = Hex("#F5F2EC");
-    public static readonly Color Header = Hex("#12293C");
-    public static readonly Color Primer = Hex("#16324A");
-    public static readonly Color Aksen = Hex("#C0392B");
-    public static readonly Color Bintang = Hex("#D9A441");
-    public static readonly Color NetralTerang = Hex("#EFEAE0");
-    public static readonly Color NetralGaris = Hex("#E0D8CB");
-    public static readonly Color Benar = Hex("#1E8A5B");
-    public static readonly Color Salah = Hex("#B3261E");
-    public static readonly Color TeksUtama = Hex("#17303F");
-    public static readonly Color TeksSekunder = Hex("#5C6B78");
-    public static readonly Color TealLembut = Hex("#E7EEF3");
-    public static readonly Color GarisSekunder = Hex("#CFC6B8");
-    public static readonly Color IkonTerkunci = Hex("#A2ABB4");
-    public static readonly Color BintangKosong = Hex("#E1D8C9");
-    public static readonly Color PilNomor = Hex("#12293C");
-    public static readonly Color ChipDipilih = Hex("#F6E0DD");
+    public static readonly Color LatarHalaman = Hex("#FFF8EF");
+    public static readonly Color Header = Hex("#0F4C5C");
+    public static readonly Color Primer = Hex("#0F766E");
+    public static readonly Color Aksen = Hex("#F2665E");
+    public static readonly Color Bintang = Hex("#F5B301");
+    public static readonly Color NetralTerang = Hex("#F4EEE6");
+    public static readonly Color NetralGaris = Hex("#E7DED3");
+    public static readonly Color Benar = Hex("#16A34A");
+    public static readonly Color Salah = Hex("#DC2626");
+    public static readonly Color TeksUtama = Hex("#1F2A37");
+    public static readonly Color TeksSekunder = Hex("#5B6575");
+    public static readonly Color TealLembut = Hex("#D5F0EC");
+    public static readonly Color GarisSekunder = Hex("#CBBFB0");
+    public static readonly Color IkonTerkunci = Hex("#9AA3AF");
+    public static readonly Color BintangKosong = Hex("#E5DCCF");
+    public static readonly Color PilNomor = Hex("#0F4C5C");
+    public static readonly Color ChipDipilih = Hex("#FDE3E1");
     public static readonly Color Putih = Color.White;
 
     // Latar ilustrasi per sistem.
-    public static readonly Color LatarPencernaan = Hex("#F4EAD8");
-    public static readonly Color LatarPernapasan = Hex("#E3EDF2");
-    public static readonly Color LatarJantung = Hex("#F3E1DE");
-
-    // Warna organ pada ilustrasi vektor — nada "atlas", tidak menyala.
-    public static readonly Color OrganPencernaan = Hex("#C0743C");
-    public static readonly Color OrganPencernaanGelap = Hex("#9C5A28");
-    public static readonly Color OrganPencernaanTerang = Hex("#E2B27C");
-    public static readonly Color OrganPernapasan = Hex("#4A7C93");
-    public static readonly Color OrganPernapasanTerang = Hex("#9CC2D2");
-    public static readonly Color OrganDarah = Hex("#A63642");
-    public static readonly Color OrganDarahGelap = Hex("#7E2630");
-    public static readonly Color OrganDarahTerang = Hex("#C9737B");
-    public static readonly Color Pembuluh = Hex("#4A6FA5");
+    public static readonly Color LatarPencernaan = Hex("#FEF0D3");
+    public static readonly Color LatarPernapasan = Hex("#DDF2FC");
+    public static readonly Color LatarJantung = Hex("#FCE1E7");
 
     // Latar umpan balik.
-    public static readonly Color LatarBenar = Hex("#DDEFE4");
-    public static readonly Color LatarSalah = Hex("#F5DFDC");
-    public static readonly Color LatarPenjelasan = Hex("#F7F4EE");
+    public static readonly Color LatarBenar = Hex("#DCF5E3");
+    public static readonly Color LatarSalah = Hex("#FDE2E2");
+    public static readonly Color LatarPenjelasan = Hex("#FFF8EF");
 
-    public static readonly Color WarnaBayangan = Hex("#12293C");
+    public static readonly Color WarnaBayangan = Color.FromArgb(20, 0x3B, 0x2A, 0x14); // #3B2A14 a≈0.08
 
-    // ---- Ukuran bentuk (skala radius, tidak semuanya pill) ----
-    public const int RadiusKartu = 16;
-    public const int RadiusTombol = 10;
-    public const int RadiusKecil = 6;
+    // ---- Ukuran bentuk ----
+    public const int RadiusKartu = 20;
+    public const int RadiusTombol = 12;
+    public const int RadiusKecil = 8;
 
-    // ---- Font ----
+    // ---- Font custom ----
     private static readonly PrivateFontCollection _kolek = new();
-    private static FontFamily _judul;      // serif display untuk judul
+    private static FontFamily _judul;      // Baloo 2 (w700)
+    private static FontFamily _judulX;     // Baloo 2 ExtraBold (w800)
     private static FontFamily _isi;        // Nunito Medium (w500)
     private static FontFamily _isiSemi;    // Nunito SemiBold (w600)
     private static FontFamily _isiTebal;   // Nunito Bold (w700)
@@ -69,21 +57,19 @@ public static class Tema
 
     static Tema()
     {
-        var sans = FontSistem("Segoe UI") ?? FontSistem("Arial") ?? FontFamily.GenericSansSerif;
-        var serif = FontSistem("Constantia") ?? FontSistem("Cambria") ?? FontSistem("Georgia")
-            ?? FontSistem("Palatino Linotype") ?? FontSistem("Times New Roman") ?? FontFamily.GenericSerif;
-
-        _judul = serif;
-        _isi = sans;
-        _isiSemi = sans;
-        _isiTebal = sans;
-        _isiX = sans;
+        _judul = new FontFamily("Segoe UI");
+        _judulX = _judul;
+        _isi = _judul;
+        _isiSemi = _judul;
+        _isiTebal = _judul;
+        _isiX = _judul;
 
         try
         {
             string folder = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts");
             foreach (var nama in new[]
                      {
+                         "Baloo2-700.ttf", "Baloo2-800.ttf",
                          "Nunito-500.ttf", "Nunito-600.ttf", "Nunito-700.ttf", "Nunito-800.ttf",
                      })
             {
@@ -92,6 +78,8 @@ public static class Tema
                     _kolek.AddFontFile(berkas);
             }
 
+            _judul = CariKelompok("Baloo 2") ?? _judul;
+            _judulX = CariKelompok("Baloo 2 ExtraBold") ?? _judulX;
             _isi = CariKelompok("Nunito Medium") ?? _isi;
             _isiSemi = CariKelompok("Nunito SemiBold") ?? _isiSemi;
             _isiTebal = CariKelompok("Nunito") ?? _isiTebal;
@@ -100,18 +88,6 @@ public static class Tema
         catch (Exception)
         {
             // Bila font tidak dapat dimuat, aplikasi tetap berjalan memakai font sistem.
-        }
-    }
-
-    private static FontFamily? FontSistem(string nama)
-    {
-        try
-        {
-            return new FontFamily(nama);
-        }
-        catch (Exception)
-        {
-            return null;
         }
     }
 
@@ -129,7 +105,7 @@ public static class Tema
     // ---- Pabrik font (ukuran dalam piksel agar sesuai desain 1366×768) ----
     public static Font Judul(float px) => new(_judul, px, FontStyle.Regular, GraphicsUnit.Pixel);
 
-    public static Font JudulTebal(float px) => new(_judul, px, FontStyle.Bold, GraphicsUnit.Pixel);
+    public static Font JudulTebal(float px) => new(_judulX, px, FontStyle.Regular, GraphicsUnit.Pixel);
 
     public static Font Isi(float px) => new(_isi, px, FontStyle.Regular, GraphicsUnit.Pixel);
 
@@ -189,23 +165,15 @@ public static class Tema
         }
     }
 
-    /// <summary>
-    /// Bayangan berlapis ber-offset ke bawah. Beberapa jalur saling menumpuk sehingga
-    /// menghasilkan gradasi lunak tanpa perlu blur — memberi kesan kedalaman pada kartu.
-    /// </summary>
-    public static void GambarBayangan(Graphics g, Rectangle kotak, int radius, int sebar = 7, int geserY = 5)
+    /// <summary>Menggambar bayangan lunak sederhana di bawah kartu.</summary>
+    public static void GambarBayangan(Graphics g, Rectangle kotak, int radius)
     {
-        var mode = g.SmoothingMode;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-
-        for (int i = sebar; i >= 1; i--)
+        for (int i = 4; i >= 1; i--)
         {
-            var lapis = new Rectangle(kotak.X - i, kotak.Y - i + geserY, kotak.Width + i * 2, kotak.Height + i * 2);
+            var lapis = new Rectangle(kotak.X - i, kotak.Y + i, kotak.Width + i * 2, kotak.Height + i);
             using var jalur = JalurBulat(lapis, radius + i);
-            using var kuas = new SolidBrush(Color.FromArgb(6, WarnaBayangan));
+            using var kuas = new SolidBrush(Color.FromArgb(4, WarnaBayangan));
             g.FillPath(kuas, jalur);
         }
-
-        g.SmoothingMode = mode;
     }
 }
