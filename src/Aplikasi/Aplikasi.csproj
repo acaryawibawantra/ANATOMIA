@@ -12,4 +12,9 @@
     <ProjectReference Include="..\Logika\Logika.csproj" />
   </ItemGroup>
 
+  <!-- Aset (font, gambar, video) ikut disalin ke folder keluaran saat build/publish. -->
+  <ItemGroup>
+    <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

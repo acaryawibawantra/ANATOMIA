@@ -1,223 +1,404 @@
+using System.Drawing.Drawing2D;
+using Aplikasi.Konten;
+using Aplikasi.Tampilan;
 using Logika.Models;
 
 namespace Aplikasi;
 
 /// <summary>
-/// #17 — Form visualisasi anatomi 2D memakai GDI+.
-/// Siluet tubuh digambar sederhana, lalu tiap organ ditampilkan sebagai kotak yang
-/// dapat diklik. Memilih organ menampilkan letak, fungsi, bagian, dan penjelasan
-/// dari metode polimorfik <see cref="Organ.JelaskanProsesUtama"/>.
+/// Layar 2 — Halaman Materi 3D/2D (Figma 8:227).
+/// Viewer ilustrasi organ lengkap dengan hotspot bernomor di kiri, serta panel kanan
+/// berisi "Info bagian" (bagian yang dipilih) dan "Alur kuis" (langkah + tombol CTA).
 /// </summary>
-public class FormVisualisasiAnatomi : Form
+public class FormVisualisasiAnatomi : FormLayar
 {
-    private readonly KanvasAnatomi _kanvas;
-    private readonly ListBox _daftarOrgan = new();
-    private readonly Label _detail = new();
-    private bool _menyinkron;
+    private const int HeaderTinggi = 80;
+    private const int ViewerX = 32;
+    private const int ViewerY = 104;
+    private const int ViewerLebar = 858;
+    private const int ViewerTinggi = 640;
+    private const int PanelX = 914;
+    private const int PanelLebar = 420;
 
-    public FormVisualisasiAnatomi(SistemOrgan sistem)
+    private readonly KonteksAplikasi _konteks;
+    private readonly LevelKonten _level;
+    private readonly JenisSistem _jenis;
+    private readonly Color _warnaLatar;
+    private readonly IReadOnlyList<Organ> _daftarOrgan;
+
+    private readonly KanvasOrgan _kanvas = new();
+    private readonly List<Hotspot> _hotspot = new();
+    private readonly Chip _petunjuk = new();
+
+    private readonly Label _lblJudulHeader = new();
+    private readonly Chip _chipBagian = new();
+    private readonly Label _lblNamaBagian = new();
+    private readonly Label _lblDeskripsi = new();
+    private readonly Label _lblFakta = new();
+
+    private readonly LangkahItem _langkahVideo = new();
+    private readonly LangkahItem _langkahKuis = new();
+    private readonly Tombol _btnCta = new();
+
+    private int _terpilih;
+
+    public FormVisualisasiAnatomi(KonteksAplikasi konteks, LevelKonten level)
     {
-        if (sistem is null)
-            throw new ArgumentNullException(nameof(sistem));
+        _konteks = konteks ?? throw new ArgumentNullException(nameof(konteks));
+        _level = level ?? throw new ArgumentNullException(nameof(level));
+        _jenis = Ilustrasi.DariNama(level.Sistem.Nama);
+        _warnaLatar = Ilustrasi.Latar(_jenis);
+        _daftarOrgan = level.Sistem.DaftarOrgan;
 
-        Text = $"ANATOMIA — Visualisasi {sistem.Nama}";
-        ClientSize = new Size(880, 580);
-        StartPosition = FormStartPosition.CenterParent;
-        Font = new Font("Segoe UI", 11F);
+        Text = $"ANATOMIA — {_level.Judul}";
 
-        var lblDeskripsi = new Label
+        BangunHeader();
+        BangunViewer();
+        BangunPanelInfo();
+        BangunPanelAlur();
+
+        PilihBagian(0);
+        PerbaruiAlur();
+    }
+
+    // ---------------------------------------------------------------- Header
+
+    private void BangunHeader()
+    {
+        var header = BuatHeader(HeaderTinggi);
+
+        var btnMenu = TombolBaru("Menu", GayaTombol.Terang, JenisIkon.Beranda, 32, 16, 118, 48, Tema.Header);
+        btnMenu.Click += (_, _) => Close();
+
+        var titik = TitikHeader(170, 33, Ilustrasi.WarnaAksen(_jenis));
+
+        _lblJudulHeader.Text = _level.JudulSingkat;
+        _lblJudulHeader.Font = Tema.Judul(24);
+        _lblJudulHeader.ForeColor = Color.White;
+        _lblJudulHeader.BackColor = Color.Transparent;
+        _lblJudulHeader.Location = new Point(194, 0);
+        _lblJudulHeader.Size = new Size(760, HeaderTinggi);
+        _lblJudulHeader.TextAlign = ContentAlignment.MiddleLeft;
+
+        var btnPetunjuk = TombolBaru("Petunjuk", GayaTombol.Terang, JenisIkon.Bantuan, 1204, 16, 130, 48, Tema.Header);
+        btnPetunjuk.Click += (_, _) => TampilkanBantuan("Petunjuk halaman materi",
+            "Klik titik bernomor di sebelah kiri untuk memilih bagian organ.\n" +
+            "Gunakan tombol + / − untuk memperbesar tampilan, dan tombol ↺ untuk mengembalikannya.\n" +
+            "Setelah paham, tekan tombol di panel kanan untuk menonton video dan kuis mini.");
+
+        header.Controls.Add(btnMenu);
+        header.Controls.Add(titik);
+        header.Controls.Add(_lblJudulHeader);
+        header.Controls.Add(btnPetunjuk);
+        Controls.Add(header);
+    }
+
+    // ---------------------------------------------------------------- Viewer
+
+    private void BangunViewer()
+    {
+        _kanvas.Location = new Point(ViewerX, ViewerY);
+        _kanvas.Size = new Size(ViewerLebar, ViewerTinggi);
+        _kanvas.Jenis = _jenis;
+        _kanvas.WarnaIsi = _warnaLatar;
+        _kanvas.WarnaSekitar = Tema.LatarHalaman;
+
+        var toggle = new SegmenGanda
         {
-            Text = sistem.Deskripsi,
-            Location = new Point(20, 15),
-            Size = new Size(840, 32),
-            Font = new Font("Segoe UI", 12F),
+            Location = new Point(16, 16),
+            Size = new Size(142, 48),
+            Kiri = "3D",
+            Kanan = "2D",
+            Terpilih = 0,
+            WarnaSekitar = _warnaLatar,
         };
-
-        _kanvas = new KanvasAnatomi(sistem)
+        toggle.TerpilihBerubah += (_, _) =>
         {
-            Location = new Point(20, 60),
-            Size = new Size(480, 470),
+            _petunjuk.Text = toggle.Terpilih == 0
+                ? "Mode 3D — gunakan kontrol di kanan untuk melihat bagian."
+                : "Mode 2D — tampilan datar tiap bagian organ.";
         };
-        _kanvas.PilihanBerubah += (_, _) => SinkronDariKanvas();
+        _kanvas.Controls.Add(toggle);
 
-        var lblPilih = new Label
+        // Kontrol tampilan (perbesar, perkecil, kembalikan) — 52 × 148.
+        var btnPlus = new KotakIkon
         {
-            Text = "Daftar organ (klik untuk melihat detail):",
-            Location = new Point(520, 60),
-            Size = new Size(340, 22),
+            Location = new Point(790, 16),
+            Size = new Size(52, 44),
+            WarnaIsi = Color.White,
+            WarnaGaris = Tema.NetralGaris,
+            WarnaKonten = Tema.TeksUtama,
+            IkonJenis = JenisIkon.Plus,
+            Radius = Tema.RadiusKecil,
+            WarnaSekitar = _warnaLatar,
         };
+        btnPlus.Click += (_, _) => _kanvas.Zoom += 0.2f;
 
-        _daftarOrgan.Location = new Point(520, 86);
-        _daftarOrgan.Size = new Size(340, 190);
-        foreach (var organ in sistem.DaftarOrgan)
-            _daftarOrgan.Items.Add(organ.Nama);
-        _daftarOrgan.SelectedIndexChanged += (_, _) => SinkronDariDaftar();
-
-        _detail.Location = new Point(520, 290);
-        _detail.Size = new Size(340, 240);
-        _detail.BorderStyle = BorderStyle.FixedSingle;
-        _detail.BackColor = Color.White;
-        _detail.Padding = new Padding(10);
-
-        var btnTutup = new Button
+        var btnMinus = new KotakIkon
         {
-            Text = "Tutup",
-            Location = new Point(740, 60),
-            Size = new Size(120, 34),
+            Location = new Point(790, 68),
+            Size = new Size(52, 44),
+            WarnaIsi = Color.White,
+            WarnaGaris = Tema.NetralGaris,
+            WarnaKonten = Tema.TeksUtama,
+            IkonJenis = JenisIkon.Minus,
+            Radius = Tema.RadiusKecil,
+            WarnaSekitar = _warnaLatar,
         };
-        btnTutup.Click += (_, _) => Close();
+        btnMinus.Click += (_, _) => _kanvas.Zoom -= 0.2f;
 
-        Controls.AddRange(new Control[] { lblDeskripsi, _kanvas, lblPilih, _daftarOrgan, _detail, btnTutup });
-
-        if (sistem.DaftarOrgan.Count > 0)
-            _daftarOrgan.SelectedIndex = 0;
-    }
-
-    private void SinkronDariKanvas()
-    {
-        if (_menyinkron)
-            return;
-
-        _menyinkron = true;
-        var terpilih = _kanvas.Terpilih;
-        _daftarOrgan.SelectedIndex = terpilih is null ? -1 : IndexOrgan(terpilih);
-        TampilkanDetail(terpilih);
-        _menyinkron = false;
-    }
-
-    private void SinkronDariDaftar()
-    {
-        if (_menyinkron)
-            return;
-
-        _menyinkron = true;
-        var terpilih = _daftarOrgan.SelectedIndex >= 0
-            ? _kanvas.DaftarOrgan[_daftarOrgan.SelectedIndex]
-            : null;
-
-        _kanvas.PilihOrgan(terpilih);
-        TampilkanDetail(terpilih);
-        _menyinkron = false;
-    }
-
-    private int IndexOrgan(Organ organ)
-    {
-        for (int i = 0; i < _kanvas.DaftarOrgan.Count; i++)
+        var btnReset = new KotakIkon
         {
-            if (ReferenceEquals(_kanvas.DaftarOrgan[i], organ))
-                return i;
-        }
+            Location = new Point(790, 120),
+            Size = new Size(52, 44),
+            WarnaIsi = Color.White,
+            WarnaGaris = Tema.NetralGaris,
+            WarnaKonten = Tema.TeksUtama,
+            IkonJenis = JenisIkon.Ulang,
+            Radius = Tema.RadiusKecil,
+            WarnaSekitar = _warnaLatar,
+        };
+        btnReset.Click += (_, _) => _kanvas.Zoom = 1f;
 
-        return -1;
-    }
+        _kanvas.Controls.Add(btnPlus);
+        _kanvas.Controls.Add(btnMinus);
+        _kanvas.Controls.Add(btnReset);
 
-    private void TampilkanDetail(Organ? organ)
-    {
-        if (organ is null)
+        // Hotspot bernomor untuk tiap bagian organ.
+        for (int i = 0; i < _daftarOrgan.Count; i++)
         {
-            _detail.Text = "Pilih sebuah organ untuk melihat penjelasannya.";
-            return;
-        }
-
-        var bagian = organ.DaftarBagian.Count > 0
-            ? string.Join(", ", organ.DaftarBagian)
-            : "-";
-
-        _detail.Text =
-            $"{organ.Nama}\n\n" +
-            $"Letak: {organ.Letak}\n\n" +
-            $"Fungsi: {organ.Fungsi}\n\n" +
-            $"Bagian: {bagian}\n\n" +
-            $"{organ.JelaskanProsesUtama()}";
-    }
-
-    /// <summary>Kanvas GDI+ untuk menggambar siluet tubuh dan organ.</summary>
-    private sealed class KanvasAnatomi : Panel
-    {
-        private readonly List<(Organ Organ, Rectangle Kotak)> _tataLetak = new();
-
-        public KanvasAnatomi(SistemOrgan sistem)
-        {
-            DaftarOrgan = sistem.DaftarOrgan;
-            DoubleBuffered = true;
-            BackColor = Color.White;
-            BorderStyle = BorderStyle.FixedSingle;
-            ResizeRedraw = true;
-
-            MouseClick += (_, e) =>
+            int indeks = i;
+            var hotspot = new Hotspot
             {
-                foreach (var (organ, kotak) in _tataLetak)
-                {
-                    if (kotak.Contains(e.Location))
-                    {
-                        Terpilih = organ;
-                        Invalidate();
-                        PilihanBerubah?.Invoke(this, EventArgs.Empty);
-                        return;
-                    }
-                }
+                Location = new Point(24, 110 + i * 52),
+                Size = new Size(300, 40),
+                No = (i + 1).ToString(),
+                Text = _daftarOrgan[i].Nama,
+                WarnaSekitar = _warnaLatar,
             };
+            hotspot.Click += (_, _) => PilihBagian(indeks);
+
+            _hotspot.Add(hotspot);
+            _kanvas.Controls.Add(hotspot);
         }
 
-        public IReadOnlyList<Organ> DaftarOrgan { get; }
+        // Petunjuk interaksi di bagian bawah viewer.
+        _petunjuk.Text = "Klik titik bernomor untuk memilih bagian organ.";
+        _petunjuk.Location = new Point(24, ViewerTinggi - 56);
+        _petunjuk.Size = new Size(430, 36);
+        _petunjuk.WarnaIsi = Color.White;
+        _petunjuk.WarnaTeks = Tema.TeksSekunder;
+        _petunjuk.WarnaSekitar = _warnaLatar;
+        _kanvas.Controls.Add(_petunjuk);
 
-        public Organ? Terpilih { get; private set; }
+        Controls.Add(_kanvas);
+    }
 
-        public event EventHandler? PilihanBerubah;
+    private void PilihBagian(int indeks)
+    {
+        if (indeks < 0 || indeks >= _daftarOrgan.Count)
+            return;
 
-        public void PilihOrgan(Organ? organ)
+        _terpilih = indeks;
+
+        for (int i = 0; i < _hotspot.Count; i++)
+            _hotspot[i].Aktif = i == indeks;
+
+        var organ = _daftarOrgan[indeks];
+        _lblJudulHeader.Text = $"{_level.JudulSingkat} · {organ.Nama}";
+        _chipBagian.Text = $"BAGIAN {indeks + 1} · DIPILIH";
+        _lblNamaBagian.Text = organ.Nama;
+        _lblDeskripsi.Text = organ.JelaskanProsesUtama();
+        _lblFakta.Text = $"Letak: {organ.Letak}. Fungsi: {organ.Fungsi}.";
+    }
+
+    // ---------------------------------------------------------------- Panel info
+
+    private void BangunPanelInfo()
+    {
+        var kartu = new Kartu
         {
-            Terpilih = organ;
-            Invalidate();
+            Location = new Point(PanelX, ViewerY),
+            Size = new Size(PanelLebar, 257),
+            WarnaIsi = Color.White,
+            WarnaSekitar = Tema.LatarHalaman,
+        };
+
+        _chipBagian.Location = new Point(20, 18);
+        _chipBagian.Size = new Size(210, 28);
+        _chipBagian.WarnaIsi = Tema.ChipDipilih;
+        _chipBagian.WarnaTeks = Tema.Aksen;
+        _chipBagian.WarnaSekitar = Color.White;
+
+        _lblNamaBagian.Font = Tema.Judul(30);
+        _lblNamaBagian.ForeColor = Tema.TeksUtama;
+        _lblNamaBagian.BackColor = Color.White;
+        _lblNamaBagian.Location = new Point(20, 52);
+        _lblNamaBagian.Size = new Size(380, 42);
+        _lblNamaBagian.TextAlign = ContentAlignment.MiddleLeft;
+        _lblNamaBagian.AutoEllipsis = true;
+
+        _lblDeskripsi.Font = Tema.Isi(16);
+        _lblDeskripsi.ForeColor = Tema.TeksSekunder;
+        _lblDeskripsi.BackColor = Color.White;
+        _lblDeskripsi.Location = new Point(20, 100);
+        _lblDeskripsi.Size = new Size(380, 76);
+
+        var kotakFakta = new Kartu
+        {
+            Location = new Point(20, 188),
+            Size = new Size(380, 50),
+            WarnaIsi = Tema.LatarPenjelasan,
+            WarnaGaris = null,
+            Radius = Tema.RadiusKecil,
+            WarnaSekitar = Color.White,
+        };
+
+        _lblFakta.Font = Tema.Isi(14);
+        _lblFakta.ForeColor = Tema.TeksUtama;
+        _lblFakta.BackColor = Tema.LatarPenjelasan;
+        _lblFakta.Location = new Point(14, 4);
+        _lblFakta.Size = new Size(352, 42);
+        kotakFakta.Controls.Add(_lblFakta);
+
+        kartu.Controls.Add(_chipBagian);
+        kartu.Controls.Add(_lblNamaBagian);
+        kartu.Controls.Add(_lblDeskripsi);
+        kartu.Controls.Add(kotakFakta);
+        Controls.Add(kartu);
+    }
+
+    // ---------------------------------------------------------------- Panel alur
+
+    private void BangunPanelAlur()
+    {
+        var kartu = new Kartu
+        {
+            Location = new Point(PanelX, ViewerY + 257 + 16),
+            Size = new Size(PanelLebar, 367),
+            WarnaIsi = Color.White,
+            WarnaSekitar = Tema.LatarHalaman,
+        };
+
+        var judul = new Label
+        {
+            Text = "Uji pemahamanmu",
+            Font = Tema.Judul(24),
+            ForeColor = Tema.TeksUtama,
+            BackColor = Color.White,
+            Location = new Point(20, 18),
+            Size = new Size(380, 34),
+            TextAlign = ContentAlignment.MiddleLeft,
+        };
+
+        _langkahVideo.Location = new Point(20, 64);
+        _langkahVideo.Size = new Size(380, 75);
+        _langkahVideo.Judul = "Tonton video + kuis mini";
+        _langkahVideo.Keterangan = "Video berhenti dan menanyaimu di beberapa bagian.";
+        _langkahVideo.WarnaSekitar = Color.White;
+
+        _langkahKuis.Location = new Point(20, 147);
+        _langkahKuis.Size = new Size(380, 75);
+        _langkahKuis.Judul = "Kerjakan kuis final";
+        _langkahKuis.Keterangan = "10 soal campuran untuk mengukur pemahamanmu.";
+        _langkahKuis.WarnaSekitar = Color.White;
+
+        _btnCta.Location = new Point(20, 288);
+        _btnCta.Size = new Size(380, 48);
+        _btnCta.WarnaSekitar = Color.White;
+        _btnCta.Click += (_, _) => BukaAlur();
+
+        kartu.Controls.Add(judul);
+        kartu.Controls.Add(_langkahVideo);
+        kartu.Controls.Add(_langkahKuis);
+        kartu.Controls.Add(_btnCta);
+        Controls.Add(kartu);
+    }
+
+    private void PerbaruiAlur()
+    {
+        bool videoSelesai = _konteks.Progres.VideoSelesai(_level.NomorLevel);
+        int skorFinal = _konteks.Progres.MuatSkorKuisFinal(_level.NomorLevel);
+
+        if (!videoSelesai)
+        {
+            _langkahVideo.Keadaan = KeadaanLangkah.Sekarang;
+            _langkahKuis.Keadaan = KeadaanLangkah.Terkunci;
+            _btnCta.Text = "Tonton video & kuis mini";
+            _btnCta.Gaya = GayaTombol.Primer;
+            _btnCta.IkonJenis = JenisIkon.Play;
+        }
+        else if (skorFinal < 0)
+        {
+            _langkahVideo.Keadaan = KeadaanLangkah.Selesai;
+            _langkahKuis.Keadaan = KeadaanLangkah.Sekarang;
+            _btnCta.Text = "Kerjakan kuis final";
+            _btnCta.Gaya = GayaTombol.Primer;
+            _btnCta.IkonJenis = JenisIkon.PanahKanan;
+        }
+        else
+        {
+            _langkahVideo.Keadaan = KeadaanLangkah.Selesai;
+            _langkahKuis.Keadaan = KeadaanLangkah.Selesai;
+            _btnCta.Text = $"Ulangi kuis final · skor {skorFinal}";
+            _btnCta.Gaya = GayaTombol.Sekunder;
+            _btnCta.IkonJenis = JenisIkon.Ulang;
+        }
+
+        _btnCta.Invalidate();
+    }
+
+    private void BukaAlur()
+    {
+        if (!_konteks.Progres.VideoSelesai(_level.NomorLevel))
+        {
+            using var video = new FormAnimasi(_konteks, _level);
+            video.ShowDialog(this);
+        }
+        else
+        {
+            using var kuis = new FormKuisFinal(_konteks, _level);
+            kuis.ShowDialog(this);
+        }
+
+        PerbaruiAlur();
+    }
+
+    /// <summary>Kanvas ilustrasi organ dengan lingkaran latar organ dan zoom.</summary>
+    private sealed class KanvasOrgan : KontrolDasar
+    {
+        private const int Dasar = 420;
+        private float _zoom = 1f;
+
+        public KanvasOrgan()
+        {
+            DoubleBuffered = true;
+        }
+
+        public JenisSistem Jenis { get; set; }
+
+        public Color WarnaIsi { get; set; } = Color.White;
+
+        public float Zoom
+        {
+            get => _zoom;
+            set { _zoom = Math.Clamp(value, 0.6f, 1.8f); Invalidate(); }
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);
-
             var g = e.Graphics;
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            _tataLetak.Clear();
+            g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            int tengah = Width / 2;
+            var kotak = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
+            Tema.GambarBulat(g, kotak, Tema.RadiusKartu, WarnaIsi);
 
-            // Siluet tubuh sederhana sebagai latar.
-            using (var pena = new Pen(Color.FromArgb(203, 213, 225), 3))
-            {
-                g.DrawEllipse(pena, tengah - 40, 20, 80, 80);
-                g.DrawRectangle(pena, tengah - 60, 110, 120, 250);
-                g.DrawLine(pena, tengah - 60, 130, tengah - 130, 280);
-                g.DrawLine(pena, tengah + 60, 130, tengah + 130, 280);
-                g.DrawLine(pena, tengah - 30, 360, tengah - 50, 460);
-                g.DrawLine(pena, tengah + 30, 360, tengah + 50, 460);
-            }
+            int sisi = (int)(Dasar * _zoom);
+            int cx = Width / 2 + 70;
+            int cy = Height / 2 + 10;
+            var area = new Rectangle(cx - sisi / 2, cy - sisi / 2, sisi, sisi);
 
-            // Organ sebagai kotak yang bisa diklik.
-            int jumlah = DaftarOrgan.Count;
-            for (int i = 0; i < jumlah; i++)
-            {
-                var organ = DaftarOrgan[i];
-                int y = 120 + i * (320 / Math.Max(1, jumlah));
-                var kotak = new Rectangle(tengah - 80, y, 160, 44);
-                _tataLetak.Add((organ, kotak));
-
-                bool aktif = ReferenceEquals(organ, Terpilih);
-
-                using (var kuas = new SolidBrush(aktif ? Color.FromArgb(59, 130, 246) : Color.FromArgb(226, 232, 240)))
-                    g.FillRectangle(kuas, kotak);
-
-                using (var pena = new Pen(aktif ? Color.FromArgb(29, 78, 216) : Color.FromArgb(148, 163, 184), 2))
-                    g.DrawRectangle(pena, kotak);
-
-                using var kuasTeks = new SolidBrush(aktif ? Color.White : Color.FromArgb(30, 41, 59));
-                using var format = new StringFormat
-                {
-                    Alignment = StringAlignment.Center,
-                    LineAlignment = StringAlignment.Center,
-                };
-
-                g.DrawString(organ.Nama, Font, kuasTeks, kotak, format);
-            }
+            Ilustrasi.Gambar(g, Jenis, area);
         }
     }
 }

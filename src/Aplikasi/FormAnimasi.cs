@@ -1,189 +1,270 @@
+using System.Drawing.Drawing2D;
 using Aplikasi.Konten;
+using Aplikasi.Tampilan;
 using Logika.Events;
-using Logika.Penilaian;
+using Logika.Kuis;
+using Logika.Pemutaran;
 using Logika.Services;
 
 namespace Aplikasi;
 
 /// <summary>
-/// #18 — Form animasi &amp; checkpoint (Interactive Animation Checkpoint).
-/// Memutar frame animasi satu per satu; ketika mencapai checkpoint, animasi berhenti
-/// dan muncul <see cref="FormPertanyaan"/> (event <c>CheckpointTercapai</c>). Jawaban dinilai
-/// lewat <see cref="SesiBelajar"/> lalu skor ditambahkan ke <see cref="ManagerSkor"/>.
+/// Layar 3 — Video + Kuis Mini (Figma 9:208) dan Umpan Balik Kuis Mini (Figma 9:275).
+/// Animasi diputar sebagai "video" frame demi frame. Di tiap checkpoint video berhenti
+/// dan memunculkan pop-up kuis mini; setelah dijawab, umpan balik tampil lalu video lanjut.
 /// </summary>
-public class FormAnimasi : Form
+public class FormAnimasi : FormLayar
 {
+    private const int HeaderTinggi = 80;
     private const int BobotCheckpoint = 2;
+    private const int PanggungX = 32;
+    private const int PanggungY = 104;
+    private const int PanggungLebar = 1302;
+    private const int PanggungTinggi = 640;
+    private const int VideoTinggi = 576;
 
+    private const int PopupLebar = 600;
+    private const int PopupPad = 24;
+    private const int PopupIsi = PopupLebar - PopupPad * 2;
+
+    private readonly KonteksAplikasi _konteks;
     private readonly LevelKonten _level;
-    private readonly ManagerSkor _managerSkor;
-    private readonly ManagerProgres _managerProgres;
+    private readonly JenisSistem _jenis;
+    private readonly Color _warnaLatar;
     private readonly SesiBelajar _sesi;
     private readonly System.Windows.Forms.Timer _timer = new();
 
-    private readonly Label _lblJudulLevel = new();
-    private readonly Label _lblFrameJudul = new();
-    private readonly Label _lblNarasi = new();
-    private readonly ProgressBar _progress = new();
-    private readonly Label _lblSkor = new();
-    private readonly Button _btnPutar = new();
-    private readonly Button _btnLanjut = new();
-    private readonly Button _btnTutup = new();
+    private readonly PanggungVideo _panggung = new();
+    private readonly Tombol _btnPutar = new();
+    private readonly Label _lblWaktu = new();
+    private readonly GarisWaktu _garisWaktu = new();
+    private readonly Chip _chipCounter = new();
 
-    private bool _autoPutar;
+    private readonly List<OpsiJawaban> _opsi = new();
+    private readonly List<string> _nilaiOpsi = new();
 
-    public FormAnimasi(LevelKonten level, ManagerSkor managerSkor, ManagerProgres managerProgres, IStrategiPenilaian strategi)
+    private Kartu? _popup;
+    private TextBox? _kotakIsian;
+    private Pertanyaan? _pertanyaanAktif;
+    private Checkpoint? _checkpointAktif;
+    private int _ySetelahOpsi;
+    private int _miniTotal;
+    private int _miniBenar;
+    private bool _sedangMain;
+    private bool _selesai;
+
+    public FormAnimasi(KonteksAplikasi konteks, LevelKonten level)
     {
+        _konteks = konteks ?? throw new ArgumentNullException(nameof(konteks));
         _level = level ?? throw new ArgumentNullException(nameof(level));
-        _managerSkor = managerSkor ?? throw new ArgumentNullException(nameof(managerSkor));
-        _managerProgres = managerProgres ?? throw new ArgumentNullException(nameof(managerProgres));
+        _jenis = Ilustrasi.DariNama(level.Sistem.Nama);
+        _warnaLatar = Ilustrasi.Latar(_jenis);
+        _sesi = new SesiBelajar(level.NomorLevel, level.Animasi, konteks.Skor, konteks.Strategi);
 
-        _sesi = new SesiBelajar(level.NomorLevel, level.Animasi, managerSkor, strategi);
+        Text = $"ANATOMIA — Video {_level.JudulSingkat}";
 
-        Text = $"ANATOMIA — {level}";
-        ClientSize = new Size(780, 540);
-        StartPosition = FormStartPosition.CenterParent;
-        Font = new Font("Segoe UI", 11F);
-
-        BangunTataLetak();
-        DaftarkanEvent();
-
-        _sesi.Animasi.Mulai();
-        TampilkanFrameSekarang();
-    }
-
-    private void BangunTataLetak()
-    {
-        _lblJudulLevel.Text = _level.ToString();
-        _lblJudulLevel.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-        _lblJudulLevel.Location = new Point(20, 15);
-        _lblJudulLevel.Size = new Size(560, 34);
-
-        _lblSkor.Text = $"Skor: {_managerSkor.Skor}";
-        _lblSkor.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-        _lblSkor.TextAlign = ContentAlignment.MiddleRight;
-        _lblSkor.Location = new Point(600, 18);
-        _lblSkor.Size = new Size(160, 30);
-
-        var panelFrame = new Panel
-        {
-            Location = new Point(20, 60),
-            Size = new Size(740, 340),
-            BackColor = Color.White,
-            BorderStyle = BorderStyle.FixedSingle,
-        };
-
-        _lblFrameJudul.Text = string.Empty;
-        _lblFrameJudul.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
-        _lblFrameJudul.Location = new Point(20, 20);
-        _lblFrameJudul.Size = new Size(700, 36);
-
-        _lblNarasi.Font = new Font("Segoe UI", 12F);
-        _lblNarasi.Location = new Point(20, 70);
-        _lblNarasi.Size = new Size(700, 240);
-
-        panelFrame.Controls.Add(_lblFrameJudul);
-        panelFrame.Controls.Add(_lblNarasi);
-
-        _progress.Location = new Point(20, 410);
-        _progress.Size = new Size(740, 22);
-        _progress.Maximum = 100;
-
-        _btnPutar.Text = "Putar Otomatis";
-        _btnPutar.Location = new Point(20, 450);
-        _btnPutar.Size = new Size(160, 40);
-        _btnPutar.Click += (_, _) => AlihkanAutoPutar();
-
-        _btnLanjut.Text = "Lanjut ▶";
-        _btnLanjut.Location = new Point(190, 450);
-        _btnLanjut.Size = new Size(140, 40);
-        _btnLanjut.Click += (_, _) => Maju();
-
-        _btnTutup.Text = "Tutup";
-        _btnTutup.Location = new Point(620, 450);
-        _btnTutup.Size = new Size(140, 40);
-        _btnTutup.Click += (_, _) => Close();
-
-        Controls.AddRange(new Control[]
-        {
-            _lblJudulLevel, _lblSkor, panelFrame, _progress, _btnPutar, _btnLanjut, _btnTutup,
-        });
-    }
-
-    private void DaftarkanEvent()
-    {
-        _timer.Interval = 1000;
-        _timer.Tick += (_, _) =>
-        {
-            _timer.Stop();
-            Maju();
-        };
+        BangunHeader();
+        BangunPanggung();
 
         _sesi.Animasi.CheckpointTercapai += SaatCheckpointTercapai;
-        _sesi.LevelSelesai += SaatLevelSelesai;
-        _managerSkor.SkorBerubah += SaatSkorBerubah;
+        _timer.Tick += (_, _) => { _timer.Stop(); Maju(); };
+
+        _sesi.Animasi.Mulai();
+        _sedangMain = true;
+        PerbaruiTombolPutar();
+        PerbaruiTampilan();
+        Jadwalkan();
     }
 
-    private void AlihkanAutoPutar()
-    {
-        _autoPutar = !_autoPutar;
-        _btnPutar.Text = _autoPutar ? "Jeda ⏸" : "Putar Otomatis";
+    // ---------------------------------------------------------------- Header
 
-        if (_autoPutar)
+    private void BangunHeader()
+    {
+        var header = BuatHeader(HeaderTinggi);
+
+        var btnMateri = TombolBaru("Materi", GayaTombol.Terang, JenisIkon.Beranda, 32, 16, 118, 48, Tema.Header);
+        btnMateri.Click += (_, _) => Close();
+
+        var judul = new Label
+        {
+            Text = $"Video — {_level.JudulSingkat}",
+            Font = Tema.Judul(24),
+            ForeColor = Color.White,
+            BackColor = Color.Transparent,
+            Location = new Point(170, 0),
+            Size = new Size(880, HeaderTinggi),
+            TextAlign = ContentAlignment.MiddleLeft,
+        };
+
+        _chipCounter.Size = new Size(180, 32);
+        _chipCounter.Location = new Point(1154, 24);
+        _chipCounter.WarnaIsi = Color.White;
+        _chipCounter.WarnaTeks = Tema.TeksUtama;
+        _chipCounter.WarnaSekitar = Tema.Header;
+        PerbaruiCounter();
+
+        header.Controls.Add(btnMateri);
+        header.Controls.Add(judul);
+        header.Controls.Add(_chipCounter);
+        Controls.Add(header);
+    }
+
+    private void PerbaruiCounter()
+    {
+        int total = _level.Animasi.DaftarCheckpoint.Count;
+        _chipCounter.Text = $"Kuis mini {_miniTotal} / {total}";
+    }
+
+    // ---------------------------------------------------------------- Panggung
+
+    private void BangunPanggung()
+    {
+        _panggung.Location = new Point(PanggungX, PanggungY);
+        _panggung.Size = new Size(PanggungLebar, PanggungTinggi);
+        _panggung.Jenis = _jenis;
+        _panggung.WarnaVideo = _warnaLatar;
+        _panggung.WarnaSekitar = Tema.LatarHalaman;
+
+        _btnPutar.Location = new Point(16, VideoTinggi + 8);
+        _btnPutar.Size = new Size(48, 48);
+        _btnPutar.Radius = 24;
+        _btnPutar.Gaya = GayaTombol.Terang;
+        _btnPutar.Text = string.Empty;
+        _btnPutar.IkonJenis = JenisIkon.Play;
+        _btnPutar.WarnaSekitar = Tema.Header;
+        _btnPutar.Click += (_, _) => AlihkanPutar();
+
+        _lblWaktu.Location = new Point(76, VideoTinggi);
+        _lblWaktu.Size = new Size(120, 64);
+        _lblWaktu.Font = Tema.Isi(16);
+        _lblWaktu.ForeColor = Color.White;
+        _lblWaktu.BackColor = Tema.Header;
+        _lblWaktu.TextAlign = ContentAlignment.MiddleLeft;
+
+        _garisWaktu.Location = new Point(200, VideoTinggi + 16);
+        _garisWaktu.Size = new Size(1078, 32);
+        _garisWaktu.WarnaSekitar = Tema.Header;
+
+        _panggung.Controls.Add(_btnPutar);
+        _panggung.Controls.Add(_lblWaktu);
+        _panggung.Controls.Add(_garisWaktu);
+        Controls.Add(_panggung);
+    }
+
+    private void PerbaruiTombolPutar()
+    {
+        _btnPutar.IkonJenis = _sedangMain ? JenisIkon.Pause : JenisIkon.Play;
+        _btnPutar.Invalidate();
+    }
+
+    // ---------------------------------------------------------------- Pemutaran
+
+    private void AlihkanPutar()
+    {
+        if (_checkpointAktif is not null)
+            return;
+
+        _sedangMain = !_sedangMain;
+
+        if (_sedangMain)
             Jadwalkan();
         else
             _timer.Stop();
-    }
 
-    private void Maju()
-    {
-        if (_sesi.Selesai)
-            return;
-
-        // Lanjut() dapat memicu CheckpointTercapai; dialog ditangani di SaatCheckpointTercapai.
-        _sesi.Lanjut();
-
-        TampilkanFrameSekarang();
-
-        if (_autoPutar)
-            Jadwalkan();
+        PerbaruiTombolPutar();
     }
 
     private void Jadwalkan()
     {
-        if (_sesi.Selesai)
+        if (_selesai || _checkpointAktif is not null || !_sedangMain)
             return;
 
-        var frame = _sesi.Animasi.DaftarFrame;
-        int indeks = _sesi.Animasi.IndeksSekarang;
-
-        if (indeks >= frame.Count)
-            return;
-
-        _timer.Interval = Math.Max(800, (int)(frame[indeks].DurasiDetik * 1000));
-        _timer.Start();
-    }
-
-    private void TampilkanFrameSekarang()
-    {
         var frames = _sesi.Animasi.DaftarFrame;
         int indeks = _sesi.Animasi.IndeksSekarang;
 
+        if (indeks >= frames.Count)
+        {
+            SelesaikanVideo();
+            return;
+        }
+
+        _timer.Interval = Math.Max(900, (int)(frames[indeks].DurasiDetik * 1000));
+        _timer.Start();
+    }
+
+    private void Maju()
+    {
+        if (_selesai || _checkpointAktif is not null)
+            return;
+
+        if (_sesi.Animasi.Selesai)
+        {
+            SelesaikanVideo();
+            return;
+        }
+
+        // Lanjut() dapat memicu CheckpointTercapai; pop-up ditangani di SaatCheckpointTercapai.
+        _sesi.Lanjut();
+
+        if (_checkpointAktif is not null)
+            return;
+
+        PerbaruiTampilan();
+
+        if (_sesi.Animasi.Selesai)
+        {
+            SelesaikanVideo();
+            return;
+        }
+
+        Jadwalkan();
+    }
+
+    private void PerbaruiTampilan()
+    {
+        var frames = _sesi.Animasi.DaftarFrame;
+        int indeks = _sesi.Animasi.IndeksSekarang;
+        double durasiTotal = frames.Sum(f => f.DurasiDetik);
+
         if (indeks < frames.Count)
         {
-            _lblFrameJudul.Text = frames[indeks].Judul;
-            _lblNarasi.Text = frames[indeks].Narasi;
+            _panggung.JudulFrame = frames[indeks].Judul;
+            _panggung.Narasi = frames[indeks].Narasi;
         }
         else
         {
-            _lblFrameJudul.Text = "Selesai";
-            _lblNarasi.Text = "Seluruh materi level ini sudah diputar.";
+            _panggung.JudulFrame = "Selesai";
+            _panggung.Narasi = "Seluruh materi sudah diputar.";
         }
 
-        _progress.Value = frames.Count == 0
-            ? 0
-            : Math.Min(100, (int)(100.0 * indeks / frames.Count));
+        double mulai = 0;
+        for (int i = 0; i < indeks && i < frames.Count; i++)
+            mulai += frames[i].DurasiDetik;
+
+        _panggung.Invalidate();
+
+        _garisWaktu.Progres = durasiTotal <= 0 ? 0 : mulai / durasiTotal;
+        _garisWaktu.Penanda.Clear();
+        foreach (var cp in _level.Animasi.DaftarCheckpoint)
+        {
+            double awal = 0;
+            for (int i = 0; i < cp.IndeksFrame && i < frames.Count; i++)
+                awal += frames[i].DurasiDetik;
+
+            _garisWaktu.Penanda.Add((durasiTotal <= 0 ? 0 : awal / durasiTotal, cp.SudahDijawab));
+        }
+
+        _garisWaktu.Invalidate();
+        _lblWaktu.Text = $"{Waktu(mulai)} / {Waktu(durasiTotal)}";
     }
+
+    private static string Waktu(double detik)
+    {
+        int total = (int)Math.Round(detik);
+        return $"{total / 60:00}:{total % 60:00}";
+    }
+
+    // ---------------------------------------------------------------- Kuis mini
 
     private void SaatCheckpointTercapai(object? pengirim, CheckpointTercapaiEventArgs e)
     {
@@ -193,42 +274,333 @@ public class FormAnimasi : Form
         if (checkpoint is null)
             return;
 
-        // Checkpoint wajib dijawab sebelum animasi boleh lanjut.
-        while (true)
+        _checkpointAktif = checkpoint;
+        _pertanyaanAktif = checkpoint.Pertanyaan;
+        _miniTotal++;
+        PerbaruiCounter();
+
+        BangunPopup(checkpoint.Pertanyaan);
+        _panggung.Scrim = true;
+        _panggung.Invalidate();
+        PerbaruiTampilan();
+    }
+
+    private void BangunPopup(Pertanyaan pertanyaan)
+    {
+        _popup?.Dispose();
+        _opsi.Clear();
+        _nilaiOpsi.Clear();
+        _kotakIsian = null;
+
+        var pilihan = PilihanDari(pertanyaan);
+        int y = PopupPad;
+
+        var chip = new Chip
         {
-            using var dialog = new FormPertanyaan(checkpoint.Pertanyaan);
-            if (dialog.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.Jawaban))
+            Location = new Point(PopupPad, y),
+            Size = new Size(400, 28),
+            Text = $"KUIS MINI {_miniTotal} DARI {_level.Animasi.DaftarCheckpoint.Count} · VIDEO DIJEDA",
+            WarnaIsi = Tema.ChipDipilih,
+            WarnaTeks = Tema.Aksen,
+            WarnaSekitar = Color.White,
+        };
+        y += 28 + 16;
+
+        var lblTanya = new Label
+        {
+            Text = pertanyaan.Teks,
+            Font = Tema.Judul(24),
+            ForeColor = Tema.TeksUtama,
+            BackColor = Color.White,
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 76),
+        };
+        y += 76 + 12;
+
+        var isi = new List<Control> { chip, lblTanya };
+
+        if (pilihan.Count > 0)
+        {
+            foreach (var (huruf, teks, nilai) in pilihan)
             {
-                _sesi.JawabCheckpoint(dialog.Jawaban, BobotCheckpoint);
-                break;
+                var opsi = new OpsiJawaban
+                {
+                    Location = new Point(PopupPad, y),
+                    Size = new Size(PopupIsi, 64),
+                    Huruf = huruf,
+                    Text = teks,
+                    WarnaSekitar = Color.White,
+                };
+                opsi.Click += (_, _) => Jawab(opsi, nilai);
+
+                _opsi.Add(opsi);
+                _nilaiOpsi.Add(nilai);
+                isi.Add(opsi);
+                y += 64 + 8;
             }
+
+            y -= 8;
+        }
+        else
+        {
+            _kotakIsian = new TextBox
+            {
+                Location = new Point(PopupPad, y),
+                Size = new Size(PopupIsi, 34),
+                Font = Tema.Isi(18),
+                BorderStyle = BorderStyle.FixedSingle,
+            };
+            isi.Add(_kotakIsian);
+            y += 34 + 8;
+
+            var btnJawab = new Tombol
+            {
+                Location = new Point(PopupPad, y),
+                Size = new Size(PopupIsi, 48),
+                Text = "Jawab",
+                Gaya = GayaTombol.Primer,
+                IkonJenis = JenisIkon.Centang,
+                WarnaSekitar = Color.White,
+            };
+            btnJawab.Click += (_, _) => Jawab(_kotakIsian, _kotakIsian.Text.Trim());
+            isi.Add(btnJawab);
+            y += 48;
         }
 
-        TampilkanFrameSekarang();
+        y += 16;
+        _ySetelahOpsi = y;
+
+        var catatan = new Label
+        {
+            Text = "Video lanjut otomatis setelah kamu menjawab.",
+            Font = Tema.Isi(14),
+            ForeColor = Tema.TeksSekunder,
+            BackColor = Color.White,
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 22),
+            TextAlign = ContentAlignment.MiddleCenter,
+        };
+        isi.Add(catatan);
+        y += 22 + PopupPad;
+
+        TampilkanPopup(isi, y);
     }
 
-    private void SaatSkorBerubah(object? pengirim, SkorBerubahEventArgs e)
+    private void Jawab(Control sumber, string jawaban)
     {
-        _lblSkor.Text = $"Skor: {e.SkorBaru}";
+        if (_checkpointAktif is null || _pertanyaanAktif is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(jawaban))
+        {
+            MessageBox.Show(this, "Pilih atau isi jawaban terlebih dahulu.", "Jawaban belum diisi",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        bool benar = _sesi.JawabCheckpoint(jawaban, BobotCheckpoint);
+
+        if (benar)
+            _miniBenar++;
+
+        TampilkanUmpanBalik(benar, jawaban);
+
+        if (sumber is TextBox kotak)
+            kotak.Enabled = false;
     }
 
-    private void SaatLevelSelesai(object? pengirim, LevelSelesaiEventArgs e)
+    private void TampilkanUmpanBalik(bool benar, string jawaban)
     {
+        if (_popup is null || _pertanyaanAktif is null)
+            return;
+
+        foreach (var opsi in _opsi)
+            opsi.Enabled = false;
+
+        for (int i = 0; i < _opsi.Count; i++)
+        {
+            var opsi = _opsi[i];
+
+            if (_pertanyaanAktif.PeriksaJawaban(_nilaiOpsi[i]))
+            {
+                opsi.Keadaan = KeadaanOpsi.Benar;
+                opsi.TampilkanStatus = true;
+            }
+            else if (string.Equals(_nilaiOpsi[i], jawaban, StringComparison.OrdinalIgnoreCase))
+            {
+                opsi.Keadaan = KeadaanOpsi.Salah;
+                opsi.TampilkanStatus = true;
+            }
+            else
+            {
+                opsi.Keadaan = KeadaanOpsi.Redup;
+            }
+
+            opsi.Invalidate();
+        }
+
+        // Perbarui chip judul menjadi status jawaban.
+        var chipJudul = _popup.Controls.OfType<Chip>().FirstOrDefault();
+        if (chipJudul is not null)
+        {
+            chipJudul.Text = benar ? "TEPAT SEKALI" : "BELUM TEPAT";
+            chipJudul.WarnaIsi = benar ? Tema.LatarBenar : Tema.LatarSalah;
+            chipJudul.WarnaTeks = benar ? Tema.Benar : Tema.Salah;
+            chipJudul.Invalidate();
+        }
+
+        int y = _ySetelahOpsi;
+        Color warnaKotak = benar ? Tema.LatarBenar : Tema.LatarSalah;
+
+        var kotak = new Kartu
+        {
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 76),
+            WarnaIsi = warnaKotak,
+            WarnaGaris = null,
+            Radius = Tema.RadiusKecil,
+            WarnaSekitar = Color.White,
+        };
+
+        var ikon = new KotakIkon
+        {
+            Location = new Point(16, 27),
+            Size = new Size(22, 22),
+            WarnaIsi = warnaKotak,
+            WarnaGaris = null,
+            WarnaKonten = Tema.Bintang,
+            IkonJenis = JenisIkon.Lampu,
+            Radius = 0,
+            WarnaSekitar = warnaKotak,
+        };
+
+        string pesan = benar
+            ? $"Tepat sekali! {_pertanyaanAktif.Penjelasan}"
+            : $"Belum tepat. Jawaban benar: {_pertanyaanAktif.DapatkanJawabanBenar()}. {_pertanyaanAktif.Penjelasan}";
+
+        var lbl = new Label
+        {
+            Text = pesan,
+            Font = Tema.Isi(15),
+            ForeColor = Tema.TeksUtama,
+            BackColor = warnaKotak,
+            Location = new Point(48, 8),
+            Size = new Size(PopupIsi - 64, 60),
+        };
+
+        kotak.Controls.Add(ikon);
+        kotak.Controls.Add(lbl);
+        _popup.Controls.Add(kotak);
+
+        y += 76 + 16;
+
+        var btnLanjut = new Tombol
+        {
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 48),
+            Text = "Lanjutkan video",
+            Gaya = GayaTombol.Primer,
+            IkonJenis = JenisIkon.Play,
+            WarnaSekitar = Color.White,
+        };
+        btnLanjut.Click += (_, _) => LanjutkanVideo();
+        _popup.Controls.Add(btnLanjut);
+
+        int tinggi = y + 48 + PopupPad;
+        _popup.Size = new Size(PopupLebar, tinggi);
+        _popup.Location = new Point(
+            (PanggungLebar - PopupLebar) / 2,
+            Math.Max(8, (VideoTinggi - tinggi) / 2));
+    }
+
+    private void TampilkanPopup(IEnumerable<Control> isi, int tinggi)
+    {
+        _popup = new Kartu
+        {
+            Size = new Size(PopupLebar, tinggi),
+            Location = new Point((PanggungLebar - PopupLebar) / 2, Math.Max(8, (VideoTinggi - tinggi) / 2)),
+            WarnaIsi = Color.White,
+            WarnaGaris = null,
+            Radius = Tema.RadiusKartu,
+            WarnaSekitar = Campur(_warnaLatar, Tema.TeksUtama, 0.5),
+        };
+
+        _popup.Controls.AddRange(isi.ToArray());
+        _panggung.Controls.Add(_popup);
+        _popup.BringToFront();
+    }
+
+    private void LanjutkanVideo()
+    {
+        _popup?.Dispose();
+        _popup = null;
+        _opsi.Clear();
+        _nilaiOpsi.Clear();
+        _kotakIsian = null;
+        _checkpointAktif = null;
+        _pertanyaanAktif = null;
+
+        _panggung.Scrim = false;
+        _panggung.Invalidate();
+
+        PerbaruiTampilan();
+        Jadwalkan();
+    }
+
+    private static List<(string Huruf, string Teks, string Nilai)> PilihanDari(Pertanyaan pertanyaan)
+    {
+        var daftar = new List<(string, string, string)>();
+        string[] huruf = { "A", "B", "C", "D", "E" };
+
+        switch (pertanyaan)
+        {
+            case PilihanGanda pg:
+                for (int i = 0; i < pg.Pilihan.Count && i < huruf.Length; i++)
+                    daftar.Add((huruf[i], pg.Pilihan[i], pg.Pilihan[i]));
+                break;
+
+            case BenarSalah:
+                daftar.Add(("A", "Benar", "true"));
+                daftar.Add(("B", "Salah", "false"));
+                break;
+        }
+
+        return daftar;
+    }
+
+    // ---------------------------------------------------------------- Selesai
+
+    private void SelesaikanVideo()
+    {
+        if (_selesai)
+            return;
+
+        _selesai = true;
         _timer.Stop();
-        _managerProgres.SimpanSkor(e.SkorAkhir);
-        _managerProgres.SimpanLevel(_level.NomorLevel);
-        _progress.Value = 100;
+
+        _konteks.Progres.SimpanVideoSelesai(_level.NomorLevel);
+        _konteks.Progres.SimpanKuisMini(_level.NomorLevel, _miniBenar, _miniTotal);
+
+        PerbaruiTampilan();
 
         MessageBox.Show(
             this,
-            $"Selamat! Level {e.Level} selesai.\nSkor akhir sesi ini: {e.SkorAkhir}.",
-            "Level Selesai",
+            $"Video selesai. Kuis mini benar {_miniBenar} dari {_miniTotal}.\n" +
+            "Lanjutkan ke kuis final untuk mengukur pemahamanmu.",
+            "Video selesai",
             MessageBoxButtons.OK,
             MessageBoxIcon.Information);
 
         DialogResult = DialogResult.OK;
         Close();
     }
+
+    private static Color Campur(Color a, Color b, double t)
+        => Color.FromArgb(
+            255,
+            (int)(a.R + (b.R - a.R) * t),
+            (int)(a.G + (b.G - a.G) * t),
+            (int)(a.B + (b.B - a.B) * t));
 
     protected override void Dispose(bool disposing)
     {
@@ -238,11 +610,104 @@ public class FormAnimasi : Form
             _timer.Dispose();
 
             _sesi.Animasi.CheckpointTercapai -= SaatCheckpointTercapai;
-            _sesi.LevelSelesai -= SaatLevelSelesai;
-            _managerSkor.SkorBerubah -= SaatSkorBerubah;
             _sesi.Dispose();
         }
 
         base.Dispose(disposing);
+    }
+
+    /// <summary>Panggung video: latar gelap, area tayangan, ilustrasi, narasi, dan scrim pop-up.</summary>
+    private sealed class PanggungVideo : KontrolDasar
+    {
+        public JenisSistem Jenis { get; set; }
+
+        public Color WarnaVideo { get; set; } = Color.White;
+
+        public string JudulFrame { get; set; } = string.Empty;
+
+        public string Narasi { get; set; } = string.Empty;
+
+        public bool Scrim { get; set; }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(WarnaSekitar);
+
+            var bar = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
+            Tema.GambarBulat(g, bar, Tema.RadiusKartu, Tema.Header);
+
+            var video = new Rectangle(0, 0, Width, VideoTinggi);
+
+            using (var jalur = Tema.JalurBulat(video, Tema.RadiusKartu))
+            using (var kuas = new SolidBrush(WarnaVideo))
+                g.FillPath(kuas, jalur);
+
+            using (var kuas = new SolidBrush(WarnaVideo))
+                g.FillRectangle(kuas, video.X, video.Bottom - Tema.RadiusKartu, video.Width, Tema.RadiusKartu);
+
+            Ilustrasi.Gambar(g, Jenis, new Rectangle(Width / 2 - 160, 118, 320, 320));
+
+            TextRenderer.DrawText(
+                g, JudulFrame, Tema.Judul(30),
+                new Rectangle(60, 40, Math.Max(1, Width - 120), 44), Tema.TeksUtama,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+
+            TextRenderer.DrawText(
+                g, Narasi, Tema.Isi(19),
+                new Rectangle(180, 462, Math.Max(1, Width - 360), 80), Tema.TeksSekunder,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+
+            if (Scrim)
+            {
+                using var kuas = new SolidBrush(Color.FromArgb(128, Tema.TeksUtama));
+                g.FillRectangle(kuas, video);
+            }
+        }
+    }
+
+    /// <summary>Garis waktu video dengan penanda posisi kuis mini.</summary>
+    private sealed class GarisWaktu : KontrolDasar
+    {
+        private double _progres;
+
+        public List<(double Posisi, bool Selesai)> Penanda { get; } = new();
+
+        public double Progres
+        {
+            get => _progres;
+            set { _progres = Math.Clamp(value, 0, 1); Invalidate(); }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(WarnaSekitar);
+
+            const int tebal = 6;
+            int y = (Height - tebal) / 2;
+
+            Tema.GambarBulat(g, new Rectangle(0, y, Math.Max(1, Width), tebal), tebal / 2,
+                Color.FromArgb(70, 255, 255, 255));
+
+            int w = (int)(Width * _progres);
+            if (w > 2)
+                Tema.GambarBulat(g, new Rectangle(0, y, w, tebal), tebal / 2, Color.White);
+
+            foreach (var (posisi, selesai) in Penanda)
+            {
+                const int d = 16;
+                int x = Math.Clamp((int)(Width * posisi) - d / 2, 0, Math.Max(0, Width - d));
+                var lingk = new Rectangle(x, (Height - d) / 2, d, d);
+
+                using (var kuas = new SolidBrush(selesai ? Tema.Benar : Color.White))
+                    g.FillEllipse(kuas, lingk);
+
+                using var pena = new Pen(selesai ? Tema.Benar : Tema.Aksen, 2f);
+                g.DrawEllipse(pena, lingk);
+            }
+        }
     }
 }

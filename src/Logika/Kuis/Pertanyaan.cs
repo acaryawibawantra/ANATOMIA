@@ -4,6 +4,12 @@ public abstract class Pertanyaan
 {
     public string Teks { get; }
 
+    /// <summary>
+    /// Penjelasan singkat yang ditampilkan setelah soal dijawab (umpan balik kuis mini
+    /// dan rekap jawaban pada layar Hasil). Boleh kosong.
+    /// </summary>
+    public string Penjelasan { get; init; } = string.Empty;
+
     protected Pertanyaan(string teks)
     {
         Teks = teks;
