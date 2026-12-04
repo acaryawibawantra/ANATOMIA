@@ -1,18 +1,14 @@
-namespace Logika.Pertanyaan;
+namespace Logika.Kuis;
 
-public class PilihanGanda : Pertanyaan
+public class IsianSingkat : Pertanyaan
 {
     private readonly string _jawabanBenar;
 
-    public IReadOnlyList<string> Pilihan { get; }
-
-    public PilihanGanda(
+    public IsianSingkat(
         string teks,
-        IEnumerable<string> pilihan,
         string jawabanBenar
     ) : base(teks)
     {
-        Pilihan = pilihan.ToList().AsReadOnly();
         _jawabanBenar = jawabanBenar;
     }
 
@@ -20,7 +16,7 @@ public class PilihanGanda : Pertanyaan
     {
         return string.Equals(
             jawaban?.Trim(),
-            _jawabanBenar,
+            _jawabanBenar.Trim(),
             StringComparison.OrdinalIgnoreCase
         );
     }
@@ -32,6 +28,6 @@ public class PilihanGanda : Pertanyaan
 
     public override string ToString()
     {
-        return $"Pilihan Ganda: {Teks}";
+        return $"Isian Singkat: {Teks}";
     }
 }

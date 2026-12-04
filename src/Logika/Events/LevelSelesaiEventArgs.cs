@@ -1,12 +1,20 @@
 namespace Logika.Events;
 
-// =============================================================================
-// TASK: K6 (Event) — PIC: Acarya
-// Buat apa: Data event saat level pengguna selesai/naik.
-// Yang harus dilakukan:
-//   - Simpan Level & SkorAkhir.
-// =============================================================================
+/// <summary>
+/// K6 — Data event saat sebuah level selesai dikerjakan.
+/// Dipakai oleh event <c>LevelSelesai</c> di <see cref="Logika.Services.SesiBelajar"/>.
+/// </summary>
 public class LevelSelesaiEventArgs : EventArgs
 {
-    // Tulis kode di sini.
+    public LevelSelesaiEventArgs(int level, int skorAkhir)
+    {
+        Level = level;
+        SkorAkhir = skorAkhir;
+    }
+
+    /// <summary>Nomor level yang baru saja selesai.</summary>
+    public int Level { get; }
+
+    /// <summary>Total skor pengguna saat level selesai.</summary>
+    public int SkorAkhir { get; }
 }
