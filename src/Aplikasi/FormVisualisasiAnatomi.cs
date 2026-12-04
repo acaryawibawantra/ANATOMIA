@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using Aplikasi.Konten;
 using Aplikasi.Tampilan;
+using Logika.Anatomia3D;
 using Logika.Models;
 
 namespace Aplikasi;
@@ -102,6 +103,11 @@ public class FormVisualisasiAnatomi : FormLayar
         _kanvas.Jenis = _jenis;
         _kanvas.WarnaIsi = _warnaLatar;
         _kanvas.WarnaSekitar = Tema.LatarHalaman;
+        _kanvas.WarnaOrganGelap = Tema.Hex("#8A4A05");
+        _kanvas.WarnaOrganTerang = Tema.Hex("#F9C976");
+        _kanvas.WarnaPenanda = Tema.Aksen;
+        _kanvas.Mode3D = true;
+        _kanvas.PenandaDiklik += TampilkanPenanda;
 
         var toggle = new SegmenGanda
         {
@@ -114,9 +120,10 @@ public class FormVisualisasiAnatomi : FormLayar
         };
         toggle.TerpilihBerubah += (_, _) =>
         {
+            _kanvas.Mode3D = toggle.Terpilih == 0;
             _petunjuk.Text = toggle.Terpilih == 0
-                ? "Mode 3D — gunakan kontrol di kanan untuk melihat bagian."
-                : "Mode 2D — tampilan datar tiap bagian organ.";
+                ? "Seret organ untuk memutar; klik titik untuk melihat bagian."
+                : "Mode 2D — tampilan datar organ.";
         };
         _kanvas.Controls.Add(toggle);
 
@@ -158,7 +165,7 @@ public class FormVisualisasiAnatomi : FormLayar
             Radius = Tema.RadiusKecil,
             WarnaSekitar = _warnaLatar,
         };
-        btnReset.Click += (_, _) => _kanvas.Zoom = 1f;
+        btnReset.Click += (_, _) => _kanvas.ResetTampilan();
 
         _kanvas.Controls.Add(btnPlus);
         _kanvas.Controls.Add(btnMinus);
@@ -183,7 +190,7 @@ public class FormVisualisasiAnatomi : FormLayar
         }
 
         // Petunjuk interaksi di bagian bawah viewer.
-        _petunjuk.Text = "Klik titik bernomor untuk memilih bagian organ.";
+        _petunjuk.Text = "Seret organ untuk memutar; klik titik untuk melihat bagian.";
         _petunjuk.Location = new Point(24, ViewerTinggi - 56);
         _petunjuk.Size = new Size(430, 36);
         _petunjuk.WarnaIsi = Color.White;
@@ -206,6 +213,7 @@ public class FormVisualisasiAnatomi : FormLayar
 
         var organ = _daftarOrgan[indeks];
         _kanvas.GambarPath = organ.GambarPath;
+        _kanvas.Model = ModelLambung.UntukOrgan(organ.Nama);
         _kanvas.Invalidate();
         _lblJudulHeader.Text = $"{_level.JudulSingkat} · {organ.Nama}";
         _chipBagian.Text = $"BAGIAN {indeks + 1} · DIPILIH";
@@ -366,44 +374,12 @@ public class FormVisualisasiAnatomi : FormLayar
         PerbaruiAlur();
     }
 
-    /// <summary>Kanvas ilustrasi organ dengan lingkaran latar organ dan zoom.</summary>
-    private sealed class KanvasOrgan : KontrolDasar
+    /// <summary>Menampilkan keterangan bagian organ yang diklik pada model 3D.</summary>
+    private void TampilkanPenanda(object? pengirim, PenandaDiklikEventArgs e)
     {
-        private const int Dasar = 420;
-        private float _zoom = 1f;
-
-        public KanvasOrgan()
-        {
-            DoubleBuffered = true;
-        }
-
-        public JenisSistem Jenis { get; set; }
-
-        /// <summary>Berkas gambar organ terpilih (mis. "Images/lambung.png"). Bila kosong/absen dipakai ilustrasi vektor.</summary>
-        public string? GambarPath { get; set; }
-
-        public Color WarnaIsi { get; set; } = Color.White;
-
-        public float Zoom
-        {
-            get => _zoom;
-            set { _zoom = Math.Clamp(value, 0.6f, 1.8f); Invalidate(); }
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            var kotak = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
-            Tema.GambarBulat(g, kotak, Tema.RadiusKartu, WarnaIsi);
-
-            int sisi = (int)(Dasar * _zoom);
-            int cx = Width / 2 + 70;
-            int cy = Height / 2 + 10;
-            var area = new Rectangle(cx - sisi / 2, cy - sisi / 2, sisi, sisi);
-
-            Ilustrasi.GambarOrgan(g, GambarPath, Jenis, area);
-        }
+        _chipBagian.Text = "BAGIAN · DIPILIH";
+        _lblNamaBagian.Text = e.Nama;
+        _lblDeskripsi.Text = e.Keterangan;
+        _lblFakta.Text = "Klik titik lain pada organ atau daftar di kiri untuk berpindah bagian.";
     }
 }
