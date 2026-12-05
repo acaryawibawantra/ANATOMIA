@@ -1,7 +1,7 @@
 using System.Drawing.Drawing2D;
 using Aplikasi.Konten;
+using Aplikasi.Services;
 using Aplikasi.Tampilan;
-using Logika.Anatomia3D;
 using Logika.Models;
 
 namespace Aplikasi;
@@ -83,7 +83,8 @@ public class FormVisualisasiAnatomi : FormLayar
 
         var btnPetunjuk = TombolBaru("Petunjuk", GayaTombol.Terang, JenisIkon.Bantuan, 1204, 16, 130, 48, Tema.Header);
         btnPetunjuk.Click += (_, _) => TampilkanBantuan("Petunjuk halaman materi",
-            "Klik titik bernomor di sebelah kiri untuk memilih bagian organ.\n" +
+            "Klik daftar bernomor di sebelah kiri untuk memilih organ.\n" +
+            "Seret organ untuk memutarnya. Klik bagiannya untuk menyorot dan membaca keterangannya; klik lagi untuk batal.\n" +
             "Gunakan tombol + / − untuk memperbesar tampilan, dan tombol ↺ untuk mengembalikannya.\n" +
             "Setelah paham, tekan tombol di panel kanan untuk menonton video dan kuis mini.");
 
@@ -103,8 +104,6 @@ public class FormVisualisasiAnatomi : FormLayar
         _kanvas.Jenis = _jenis;
         _kanvas.WarnaIsi = _warnaLatar;
         _kanvas.WarnaSekitar = Tema.LatarHalaman;
-        _kanvas.WarnaOrganGelap = Tema.Hex("#8A4A05");
-        _kanvas.WarnaOrganTerang = Tema.Hex("#F9C976");
         _kanvas.WarnaPenanda = Tema.Aksen;
         _kanvas.Mode3D = true;
         _kanvas.PenandaDiklik += TampilkanPenanda;
@@ -122,7 +121,7 @@ public class FormVisualisasiAnatomi : FormLayar
         {
             _kanvas.Mode3D = toggle.Terpilih == 0;
             _petunjuk.Text = toggle.Terpilih == 0
-                ? "Seret organ untuk memutar; klik titik untuk melihat bagian."
+                ? "Seret untuk memutar; klik bagian untuk menyorotnya."
                 : "Mode 2D — tampilan datar organ.";
         };
         _kanvas.Controls.Add(toggle);
@@ -190,7 +189,7 @@ public class FormVisualisasiAnatomi : FormLayar
         }
 
         // Petunjuk interaksi di bagian bawah viewer.
-        _petunjuk.Text = "Seret organ untuk memutar; klik titik untuk melihat bagian.";
+        _petunjuk.Text = "Seret untuk memutar; klik bagian untuk menyorotnya.";
         _petunjuk.Location = new Point(24, ViewerTinggi - 56);
         _petunjuk.Size = new Size(430, 36);
         _petunjuk.WarnaIsi = Color.White;
@@ -213,7 +212,7 @@ public class FormVisualisasiAnatomi : FormLayar
 
         var organ = _daftarOrgan[indeks];
         _kanvas.GambarPath = organ.GambarPath;
-        _kanvas.Model = ModelLambung.UntukOrgan(organ.Nama);
+        _kanvas.Model = GudangModel.Ambil(organ.Nama);
         _kanvas.Invalidate();
         _lblJudulHeader.Text = $"{_level.JudulSingkat} · {organ.Nama}";
         _chipBagian.Text = $"BAGIAN {indeks + 1} · DIPILIH";
@@ -380,6 +379,6 @@ public class FormVisualisasiAnatomi : FormLayar
         _chipBagian.Text = "BAGIAN · DIPILIH";
         _lblNamaBagian.Text = e.Nama;
         _lblDeskripsi.Text = e.Keterangan;
-        _lblFakta.Text = "Klik titik lain pada organ atau daftar di kiri untuk berpindah bagian.";
+        _lblFakta.Text = "Klik bagian yang sama untuk batal menyorot, atau pilih organ lain di kiri.";
     }
 }

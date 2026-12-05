@@ -1,4 +1,6 @@
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 using Logika.Anatomia3D;
 
 namespace Aplikasi.Tampilan;
@@ -19,28 +21,38 @@ public sealed class PenandaDiklikEventArgs : EventArgs
 
 /// <summary>
 /// Kanvas ilustrasi organ. Mode 3D menampilkan model yang dapat diputar dengan menyeret mouse
-/// beserta penanda bagian penting; mode 2D menampilkan berkas PNG organ atau ilustrasi vektor.
+/// beserta penanda bagian penting (klik untuk menyorot bagian); mode 2D menampilkan berkas PNG organ atau ilustrasi vektor.
 /// </summary>
 public sealed class KanvasOrgan : KontrolDasar
 {
     private const int Dasar = 420;
     private const float Sensitivitas = 0.011f;
     private const int ToleransiPenanda = 16;
+    private const int ToleransiKlik = 4;
     private const int TinggiChip = 30;
+    private const float JariJariModel = 262f;
+    private const int BatasKiriLabel = 332;
 
-    private readonly List<(PointF Posisi, string Nama, string Keterangan)> _penandaLayar = new();
+    private readonly PerenderOrgan _perender = new();
+    private readonly List<(PointF Posisi, int Bagian)> _penandaLayar = new();
+    private readonly List<Rectangle> _chip = new();
 
     private ModelOrgan3D? _model;
-    private HasilProyeksi? _hasil;
+    private HasilRender? _hasil;
+    private Bitmap? _gambar;
+    private bool _perluRender = true;
     private float _zoom = 1f;
     private bool _mode3D;
+    private bool _tekan;
     private bool _seret;
+    private Point _titikAwal;
     private Point _titikSeret;
-    private string? _penandaTerpilih;
+    private int _terpilih = -1;
 
     public KanvasOrgan()
     {
         DoubleBuffered = true;
+        SetStyle(ControlStyles.Selectable, true); // agar roda mouse bisa dipakai untuk zoom
     }
 
     public JenisSistem Jenis { get; set; }
@@ -49,10 +61,6 @@ public sealed class KanvasOrgan : KontrolDasar
     public string? GambarPath { get; set; }
 
     public Color WarnaIsi { get; set; } = Color.White;
-
-    public Color WarnaOrganGelap { get; set; } = Tema.Hex("#9A4E06");
-
-    public Color WarnaOrganTerang { get; set; } = Tema.Hex("#F8C471");
 
     public Color WarnaPenanda { get; set; } = Tema.Aksen;
 
@@ -63,9 +71,9 @@ public sealed class KanvasOrgan : KontrolDasar
         set
         {
             _model = value;
-            _penandaTerpilih = null;
+            _terpilih = -1;
             PerbaruiKursor();
-            Invalidate();
+            GambarUlang();
         }
     }
 
@@ -84,7 +92,7 @@ public sealed class KanvasOrgan : KontrolDasar
     public float Zoom
     {
         get => _zoom;
-        set { _zoom = Math.Clamp(value, 0.6f, 1.8f); Invalidate(); }
+        set { _zoom = Math.Clamp(value, 0.6f, 1.8f); GambarUlang(); }
     }
 
     /// <summary>Dipicu saat pengguna mengklik penanda bagian pada organ 3D.</summary>
@@ -95,11 +103,17 @@ public sealed class KanvasOrgan : KontrolDasar
     {
         _zoom = 1f;
         _model?.ResetRotasi();
-        _penandaTerpilih = null;
-        Invalidate();
+        _terpilih = -1;
+        GambarUlang();
     }
 
     private bool ModeAktif => _mode3D && _model is not null;
+
+    private void GambarUlang()
+    {
+        _perluRender = true;
+        Invalidate();
+    }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -127,71 +141,87 @@ public sealed class KanvasOrgan : KontrolDasar
 
     private void GambarModel3D(Graphics g)
     {
-        // Skala & pusat diatur agar organ tidak terpotong di semua sudut putar
-        // dan tidak tertutup daftar hotspot di sebelah kiri.
-        float skala = Dasar * _zoom * 0.35f;
-        float cx = Width / 2f + 168f;
-        float cy = Height / 2f + 6f;
+        if (_perluRender || _gambar is null || _gambar.Size != Size)
+            RenderModel();
 
-        _hasil = _model!.Proyeksikan(skala, cx, cy);
+        g.DrawImageUnscaled(_gambar!, 0, 0);
+        GambarPenanda(g);
 
-        foreach (var permukaan in _hasil.Permukaan)
+        TextRenderer.DrawText(g, "Model: BodyParts3D © DBCLS · HuBMAP (CC BY 4.0)", Tema.Isi(12),
+            new Rectangle(Width - 380, Height - 28, 364, 20), Tema.TeksSekunder,
+            TextFormatFlags.Right | TextFormatFlags.NoPadding);
+    }
+
+    private void RenderModel()
+    {
+        // Pusat digeser ke kanan agar organ tidak tertutup daftar hotspot.
+        var pengaturan = new PengaturanRender(
+            Math.Max(1, Width), Math.Max(1, Height),
+            Width / 2f + 168f, Height / 2f + 6f, JariJariModel * _zoom,
+            _seret ? 1 : 2, // saat diseret digambar cepat, setelah dilepas dihaluskan
+            _terpilih);
+
+        _hasil = _perender.Render(_model!, pengaturan);
+
+        _gambar?.Dispose();
+        _gambar = new Bitmap(_hasil.Lebar, _hasil.Tinggi, PixelFormat.Format32bppArgb);
+        var data = _gambar.LockBits(new Rectangle(Point.Empty, _gambar.Size), ImageLockMode.WriteOnly, _gambar.PixelFormat);
+        try
         {
-            var warna = WarnaIntensitas(permukaan.Intensitas);
-            var titik = new PointF[permukaan.Titik.Length];
-            for (int i = 0; i < titik.Length; i++)
-                titik[i] = new PointF(permukaan.Titik[i].X, permukaan.Titik[i].Y);
-
-            using var kuas = new SolidBrush(warna);
-            g.FillPolygon(kuas, titik);
-
-            // Garis sewarna menutup celah tipis antar-permukaan akibat anti-aliasing.
-            using var pena = new Pen(warna, 1f);
-            g.DrawPolygon(pena, titik);
+            var piksel = _hasil.Piksel.ToArray();
+            Marshal.Copy(piksel, 0, data.Scan0, piksel.Length);
+        }
+        finally
+        {
+            _gambar.UnlockBits(data);
         }
 
-        _penandaLayar.Clear();
-        GambarPenanda(g);
+        _perluRender = false;
     }
 
     private void GambarPenanda(Graphics g)
     {
-        if (_hasil is null)
+        _penandaLayar.Clear();
+        _chip.Clear();
+        if (_hasil is null || _model is null)
             return;
 
         var font = Tema.IsiTebal(15);
 
-        foreach (var penanda in _hasil.Penanda)
+        // Bagian terpilih digambar terakhir agar labelnya berada paling atas.
+        foreach (var penanda in _hasil.Penanda.OrderBy(p => p.Bagian == _terpilih))
         {
-            if (!penanda.Tampak)
-                continue;
-
             var titik = new PointF(penanda.Posisi.X, penanda.Posisi.Y);
-            _penandaLayar.Add((titik, penanda.Nama, penanda.Keterangan));
+            _penandaLayar.Add((titik, penanda.Bagian));
+            bool terpilih = penanda.Bagian == _terpilih;
 
-            bool terpilih = string.Equals(penanda.Nama, _penandaTerpilih, StringComparison.Ordinal);
+            if (!penanda.Tampak)
+            {
+                using var samar = new Pen(Color.FromArgb(150, WarnaPenanda), 2f);
+                g.DrawEllipse(samar, titik.X - 5f, titik.Y - 5f, 10f, 10f);
+                continue;
+            }
+
             var warna = terpilih ? Tema.Aksen : WarnaPenanda;
+            var nama = _model.Bagian[penanda.Bagian].Nama;
+            int lebarChip = TextRenderer.MeasureText(g, nama, font).Width + 22;
 
-            var ukuran = TextRenderer.MeasureText(g, penanda.Nama, font);
-            int lebarChip = ukuran.Width + 22;
+            bool keKiri = titik.X < _hasil.Lebar / 2f + 168f;
+            if (titik.X > Width - (lebarChip + 44))
+                keKiri = true;
 
-            bool keKiri = titik.X > Width - (lebarChip + 44);
-            const int panjang = 26;
-            var ujung = new PointF(titik.X + (keKiri ? -panjang : panjang), titik.Y);
+            var chip = CariTempatChip(titik, lebarChip, keKiri);
+            var ujung = new PointF(keKiri ? chip.Right : chip.Left, chip.Top + chip.Height / 2f);
 
             using (var pena = new Pen(warna, 2f))
-                g.DrawLine(pena, titik.X, titik.Y, ujung.X, ujung.Y);
-
-            int chipX = keKiri ? (int)ujung.X - lebarChip : (int)ujung.X;
-            int chipY = Math.Clamp((int)ujung.Y - TinggiChip / 2, 4, Math.Max(4, Height - TinggiChip - 4));
-            var chip = new Rectangle(chipX, chipY, lebarChip, TinggiChip);
+                g.DrawLine(pena, titik, ujung);
 
             Tema.GambarBulat(g, chip, TinggiChip / 2, terpilih ? Tema.Aksen : Color.White, terpilih ? null : warna, 2f);
-            TextRenderer.DrawText(g, penanda.Nama, font, chip,
+            TextRenderer.DrawText(g, nama, font, chip,
                 terpilih ? Color.White : Tema.TeksUtama,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
-            var bulat = new RectangleF(titik.X - 7f, titik.Y - 7f, 14f, 14f);
+            var bulat = new RectangleF(titik.X - 6f, titik.Y - 6f, 12f, 12f);
             using (var kuas = new SolidBrush(warna))
                 g.FillEllipse(kuas, bulat);
             using (var pena = new Pen(Color.White, 2.5f))
@@ -199,26 +229,53 @@ public sealed class KanvasOrgan : KontrolDasar
         }
     }
 
-    private Color WarnaIntensitas(float t)
+    /// <summary>Mencari posisi label di samping penanda yang tidak menimpa label lain.</summary>
+    private Rectangle CariTempatChip(PointF titik, int lebar, bool keKiri)
     {
-        t = Math.Clamp(t, 0f, 1f);
-        int r = (int)(WarnaOrganGelap.R + (WarnaOrganTerang.R - WarnaOrganGelap.R) * t);
-        int hijau = (int)(WarnaOrganGelap.G + (WarnaOrganTerang.G - WarnaOrganGelap.G) * t);
-        int b = (int)(WarnaOrganGelap.B + (WarnaOrganTerang.B - WarnaOrganGelap.B) * t);
-        return Color.FromArgb(r, hijau, b);
+        const int jarak = 34;
+        int x = (int)(keKiri ? titik.X - jarak - lebar : titik.X + jarak);
+        // Sisi kiri kanvas ditempati daftar hotspot, sudut kanan atas ditempati tombol zoom.
+        x = Math.Clamp(x, BatasKiriLabel, Math.Max(BatasKiriLabel, Width - lebar - 4));
+        int batasAtas = x + lebar > Width - 76 ? 172 : 12;
+        int batasBawah = Math.Max(batasAtas, Height - TinggiChip - 36);
+        var chip = new Rectangle(x, 0, lebar, TinggiChip);
+
+        for (int langkah = 0; langkah < 24; langkah++)
+        {
+            int geser = (langkah + 1) / 2 * (TinggiChip + 4) * (langkah % 2 == 0 ? 1 : -1);
+            chip.Y = Math.Clamp((int)titik.Y - TinggiChip / 2 + geser, batasAtas, batasBawah);
+            if (!_chip.Any(lain => lain.IntersectsWith(chip)))
+                break;
+        }
+
+        _chip.Add(chip);
+        return chip;
     }
 
-    private (PointF Posisi, string Nama, string Keterangan)? CariPenanda(Point posisi)
+    /// <summary>Bagian organ di bawah kursor: lewat penanda, labelnya, atau permukaannya; -1 bila tidak ada.</summary>
+    private int CariBagian(Point posisi)
     {
         foreach (var p in _penandaLayar)
         {
             float dx = p.Posisi.X - posisi.X;
             float dy = p.Posisi.Y - posisi.Y;
             if (dx * dx + dy * dy <= (float)ToleransiPenanda * ToleransiPenanda)
-                return p;
+                return p.Bagian;
         }
 
-        return null;
+        return _hasil?.BagianPada(posisi.X, posisi.Y) ?? -1;
+    }
+
+    private void Pilih(int bagian)
+    {
+        _terpilih = bagian == _terpilih ? -1 : bagian;
+        if (_terpilih >= 0 && _model is not null)
+        {
+            var terpilih = _model.Bagian[_terpilih];
+            PenandaDiklik?.Invoke(this, new PenandaDiklikEventArgs(terpilih.Nama, terpilih.Keterangan));
+        }
+
+        GambarUlang();
     }
 
     private void PerbaruiKursor(Point? posisi = null)
@@ -235,25 +292,16 @@ public sealed class KanvasOrgan : KontrolDasar
             return;
         }
 
-        Cursor = posisi is { } p && CariPenanda(p).HasValue ? Cursors.Hand : Cursors.SizeAll;
+        Cursor = posisi is { } p && CariBagian(p) >= 0 ? Cursors.Hand : Cursors.SizeAll;
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
         if (ModeAktif && e.Button == MouseButtons.Left)
         {
-            var kena = CariPenanda(e.Location);
-            if (kena is { } penanda)
-            {
-                _penandaTerpilih = penanda.Nama;
-                PenandaDiklik?.Invoke(this, new PenandaDiklikEventArgs(penanda.Nama, penanda.Keterangan));
-                Invalidate();
-                return;
-            }
-
-            _seret = true;
-            _titikSeret = e.Location;
-            Cursor = Cursors.SizeAll;
+            Focus();
+            _tekan = true;
+            _titikAwal = _titikSeret = e.Location;
         }
 
         base.OnMouseDown(e);
@@ -261,6 +309,13 @@ public sealed class KanvasOrgan : KontrolDasar
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
+        if (_tekan && !_seret &&
+            (Math.Abs(e.X - _titikAwal.X) > ToleransiKlik || Math.Abs(e.Y - _titikAwal.Y) > ToleransiKlik))
+        {
+            _seret = true;
+            Cursor = Cursors.SizeAll;
+        }
+
         if (_seret && _model is not null)
         {
             float dx = e.X - _titikSeret.X;
@@ -268,7 +323,7 @@ public sealed class KanvasOrgan : KontrolDasar
             _titikSeret = e.Location;
 
             _model.Putar(dx * Sensitivitas, dy * Sensitivitas);
-            Invalidate();
+            GambarUlang();
             return;
         }
 
@@ -278,8 +333,37 @@ public sealed class KanvasOrgan : KontrolDasar
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        _seret = false;
+        if (_tekan && ModeAktif)
+        {
+            if (_seret)
+            {
+                _seret = false;
+                GambarUlang();
+            }
+            else
+            {
+                Pilih(CariBagian(e.Location));
+            }
+        }
+
+        _tekan = _seret = false;
         PerbaruiKursor(e.Location);
         base.OnMouseUp(e);
+    }
+
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        if (ModeAktif)
+            Zoom += e.Delta > 0 ? 0.1f : -0.1f;
+
+        base.OnMouseWheel(e);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _gambar?.Dispose();
+
+        base.Dispose(disposing);
     }
 }
