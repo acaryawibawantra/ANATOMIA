@@ -5,9 +5,10 @@ using Logika.Pemutaran;
 namespace Aplikasi.Konten;
 
 /// <summary>
-/// Konten contoh untuk menjalankan aplikasi. Konten lengkap (3 level, minimal 30 butir)
-/// disediakan lewat issue #15; berkas ini dipakai agar UI dapat dicoba terlebih dahulu.
-/// Setiap level berisi animasi (frame + 2 checkpoint) dan bank kuis final 10 butir.
+/// Konten pembelajaran 3 level (Pencernaan, Pernapasan, Peredaran Darah).
+/// Setiap level berisi sistem organ, animasi dengan 3 checkpoint kuis mini,
+/// dan bank kuis final berisi 10 butir (pilihan ganda, benar/salah, isian singkat).
+/// Soal checkpoint dan kuis final sengaja dibuat berbeda agar tidak mengulang butir yang sama.
 /// </summary>
 public static class DemoKonten
 {
@@ -57,7 +58,7 @@ public static class DemoKonten
             Penjelasan = "Pencernaan dimulai di mulut. Gigi mengunyah makanan dan air liur memecah zat tepung.",
         });
 
-        animasi.TambahCheckpoint(2, new IsianSingkat(
+        animasi.TambahCheckpoint(1, new IsianSingkat(
             "Nama lain dari kerongkongan adalah ...",
             "Esofagus")
         {
@@ -74,13 +75,13 @@ public static class DemoKonten
 
         var kuisFinal = new List<Pertanyaan>
         {
-            new PilihanGanda("Organ yang memulai proses pencernaan makanan adalah ...",
-                new[] { "Mulut", "Lambung", "Kerongkongan", "Usus halus" }, "Mulut")
-            { Penjelasan = "Di mulut, gigi mengunyah dan air liur memecah zat tepung sehingga pencernaan dimulai." },
+            new PilihanGanda("Saluran yang menghubungkan mulut dengan lambung adalah ...",
+                new[] { "Kerongkongan", "Trakea", "Usus halus", "Lambung" }, "Kerongkongan")
+            { Penjelasan = "Setelah ditelan, makanan melewati kerongkongan (esofagus) menuju lambung." },
 
-            new PilihanGanda("Nama lain dari kerongkongan adalah ...",
-                new[] { "Esofagus", "Trakea", "Duodenum", "Alveolus" }, "Esofagus")
-            { Penjelasan = "Kerongkongan disebut esofagus. Trakea adalah saluran napas, duodenum bagian usus halus." },
+            new PilihanGanda("Zat di dalam mulut yang memecah zat tepung adalah ...",
+                new[] { "Air liur", "Asam lambung", "Empedu", "Pepsin" }, "Air liur")
+            { Penjelasan = "Air liur mengandung enzim yang mulai memecah zat tepung menjadi gula sederhana." },
 
             new PilihanGanda("Lambung mencerna makanan dengan bantuan ...",
                 new[] { "Asam lambung dan enzim", "Air liur", "Empedu", "Oksigen" }, "Asam lambung dan enzim")
@@ -104,8 +105,9 @@ public static class DemoKonten
                 "Mulut → kerongkongan → lambung → usus halus")
             { Penjelasan = "Makanan melewati mulut, kerongkongan, lambung, lalu usus halus secara berurutan." },
 
-            new BenarSalah("Usus halus adalah tempat penyerapan nutrisi ke dalam darah.", true)
-            { Penjelasan = "Nutrisi hasil pencernaan diserap dinding usus halus dan masuk ke aliran darah." },
+            new PilihanGanda("Sari-sari makanan yang diserap usus halus diedarkan ke seluruh tubuh oleh ...",
+                new[] { "Darah", "Air liur", "Udara", "Enzim" }, "Darah")
+            { Penjelasan = "Sari-sari makanan masuk ke aliran darah lalu diedarkan ke seluruh tubuh." },
 
             new IsianSingkat("Bagian usus halus yang pertama setelah lambung disebut usus ...", "Dua belas jari")
             { Penjelasan = "Usus dua belas jari (duodenum) adalah bagian pertama usus halus setelah lambung." },
@@ -144,14 +146,6 @@ public static class DemoKonten
             Penjelasan = "Rambut hidung dan selaput lendir menyaring debu serta menghangatkan udara yang masuk.",
         });
 
-        animasi.TambahCheckpoint(2, new PilihanGanda(
-            "Tempat pertukaran oksigen dan karbon dioksida di paru-paru adalah ...",
-            new[] { "Alveolus", "Bronkus", "Trakea", "Diafragma" },
-            "Alveolus")
-        {
-            Penjelasan = "Di alveolus, oksigen masuk ke darah dan karbon dioksida dikeluarkan.",
-        });
-
         animasi.TambahCheckpoint(1, new PilihanGanda(
             "Saluran yang menghubungkan hidung dengan paru-paru adalah ...",
             new[] { "Trakea", "Esofagus", "Alveolus", "Diafragma" },
@@ -160,32 +154,40 @@ public static class DemoKonten
             Penjelasan = "Trakea (batang tenggorokan) menyalurkan udara dari hidung menuju paru-paru.",
         });
 
+        animasi.TambahCheckpoint(2, new PilihanGanda(
+            "Tempat pertukaran oksigen dan karbon dioksida di paru-paru adalah ...",
+            new[] { "Alveolus", "Bronkus", "Trakea", "Diafragma" },
+            "Alveolus")
+        {
+            Penjelasan = "Di alveolus, oksigen masuk ke darah dan karbon dioksida dikeluarkan.",
+        });
+
         var kuisFinal = new List<Pertanyaan>
         {
-            new BenarSalah("Rambut hidung berfungsi menyaring kotoran dari udara yang masuk.", true)
-            { Penjelasan = "Rambut hidung menyaring debu, selaput lendir menghangatkan dan melembapkan udara." },
+            new PilihanGanda("Organ pernapasan yang pertama dilalui udara saat masuk ke tubuh adalah ...",
+                new[] { "Hidung", "Trakea", "Paru-paru", "Diafragma" }, "Hidung")
+            { Penjelasan = "Udara pertama kali masuk melalui hidung sebelum menuju saluran napas berikutnya." },
 
-            new PilihanGanda("Tempat pertukaran oksigen dan karbon dioksida di paru-paru adalah ...",
-                new[] { "Alveolus", "Bronkus", "Trakea", "Diafragma" }, "Alveolus")
-            { Penjelasan = "Alveolus adalah kantung kecil di paru-paru tempat pertukaran gas terjadi." },
+            new PilihanGanda("Selaput lendir di dalam hidung berfungsi untuk ...",
+                new[] { "Menghangatkan dan melembapkan udara", "Menyerap oksigen", "Menghasilkan karbon dioksida", "Memompa darah" }, "Menghangatkan dan melembapkan udara")
+            { Penjelasan = "Selaput lendir menghangatkan dan melembapkan udara agar nyaman masuk ke paru-paru." },
 
-            new PilihanGanda("Saluran yang menghubungkan hidung dengan paru-paru disebut ...",
-                new[] { "Trakea", "Esofagus", "Alveolus", "Diafragma" }, "Trakea")
-            { Penjelasan = "Trakea atau batang tenggorokan menyalurkan udara dari hidung menuju paru-paru." },
+            new PilihanGanda("Trakea tetap terbuka karena dindingnya diperkuat oleh ...",
+                new[] { "Cincin tulang rawan", "Otot polos", "Selaput lendir", "Alveolus" }, "Cincin tulang rawan")
+            { Penjelasan = "Cincin tulang rawan menjaga trakea tetap terbuka agar udara lancar mengalir." },
 
-            new PilihanGanda("Udara yang masuk melalui hidung akan ...",
-                new[] { "Disaring dan dihangatkan", "Langsung masuk lambung", "Berubah menjadi karbon dioksida", "Dibawa oleh darah lebih dulu" }, "Disaring dan dihangatkan")
-            { Penjelasan = "Hidung menyaring, menghangatkan, dan melembapkan udara sebelum masuk ke saluran napas." },
+            new BenarSalah("Paru-paru manusia terletak di dalam rongga dada dan dilindungi tulang rusuk.", true)
+            { Penjelasan = "Paru-paru berada di rongga dada dan terlindungi oleh tulang rusuk." },
 
             new BenarSalah("Bronkus adalah cabang trakea menuju paru-paru.", true)
             { Penjelasan = "Trakea bercabang menjadi dua bronkus yang menuju paru-paru kiri dan kanan." },
 
-            new IsianSingkat("Pertukaran gas terjadi di kantung kecil bernama ...", "Alveolus")
-            { Penjelasan = "Pertukaran oksigen dan karbon dioksida terjadi di alveolus." },
+            new IsianSingkat("Gas yang dibutuhkan tubuh untuk bernapas adalah ...", "Oksigen")
+            { Penjelasan = "Tubuh membutuhkan oksigen untuk menghasilkan energi melalui pernapasan." },
 
             new PilihanGanda("Gas yang dikeluarkan tubuh saat bernapas adalah ...",
                 new[] { "Karbon dioksida", "Oksigen", "Nitrogen", "Helium" }, "Karbon dioksida")
-            { Penjelasan = "Tubuh mengambil oksigen dan membuang karbon dioksida saat bernapas." },
+            { Penjelasan = "Saat bernapas, tubuh mengambil oksigen dan membuang karbon dioksida." },
 
             new BenarSalah("Diafragma membantu proses pernapasan dengan bergerak naik dan turun.", true)
             { Penjelasan = "Gerakan diafragma mengubah volume rongga dada sehingga udara masuk dan keluar." },
@@ -194,8 +196,9 @@ public static class DemoKonten
                 new[] { "Mengambil oksigen dan membuang karbon dioksida", "Mencerna makanan", "Memompa darah", "Menyerap nutrisi" }, "Mengambil oksigen dan membuang karbon dioksida")
             { Penjelasan = "Sistem pernapasan memasukkan oksigen dan mengeluarkan karbon dioksida dari tubuh." },
 
-            new IsianSingkat("Cabang trakea yang menuju paru-paru disebut ...", "Bronkus")
-            { Penjelasan = "Bronkus adalah cabang trakea yang mengantar udara ke masing-masing paru-paru." },
+            new PilihanGanda("Dinding alveolus sangat tipis sehingga memudahkan ...",
+                new[] { "Pertukaran gas", "Penyerapan makanan", "Pemompaan darah", "Penyaringan udara" }, "Pertukaran gas")
+            { Penjelasan = "Dinding alveolus tipis agar oksigen dan karbon dioksida mudah bertukar dengan darah." },
         };
 
         return new LevelKonten(2, "Sistem Pernapasan", sistem, animasi, kuisFinal);
@@ -233,13 +236,6 @@ public static class DemoKonten
             Penjelasan = "Jantung punya 4 ruang: serambi kanan, serambi kiri, bilik kanan, dan bilik kiri.",
         });
 
-        animasi.TambahCheckpoint(2, new BenarSalah(
-            "Vena adalah pembuluh darah yang membawa darah menuju jantung.",
-            true)
-        {
-            Penjelasan = "Vena membawa darah kembali ke jantung, sedangkan arteri membawa darah keluar dari jantung.",
-        });
-
         animasi.TambahCheckpoint(1, new PilihanGanda(
             "Pembuluh yang membawa darah keluar dari jantung disebut ...",
             new[] { "Arteri", "Vena", "Kapiler", "Alveolus" },
@@ -248,19 +244,15 @@ public static class DemoKonten
             Penjelasan = "Arteri membawa darah keluar dari jantung menuju seluruh tubuh.",
         });
 
+        animasi.TambahCheckpoint(2, new BenarSalah(
+            "Vena adalah pembuluh darah yang membawa darah menuju jantung.",
+            true)
+        {
+            Penjelasan = "Vena membawa darah kembali ke jantung, sedangkan arteri membawa darah keluar dari jantung.",
+        });
+
         var kuisFinal = new List<Pertanyaan>
         {
-            new PilihanGanda("Jantung manusia memiliki berapa ruang?",
-                new[] { "Dua", "Tiga", "Empat", "Lima" }, "Empat")
-            { Penjelasan = "Jantung memiliki 4 ruang: serambi kanan, serambi kiri, bilik kanan, dan bilik kiri." },
-
-            new BenarSalah("Vena adalah pembuluh darah yang membawa darah menuju jantung.", true)
-            { Penjelasan = "Vena membawa darah kembali menuju jantung, bukan keluar dari jantung." },
-
-            new PilihanGanda("Pembuluh yang membawa darah kaya oksigen dari jantung ke seluruh tubuh adalah ...",
-                new[] { "Arteri", "Vena", "Kapiler", "Alveolus" }, "Arteri")
-            { Penjelasan = "Arteri membawa darah kaya oksigen keluar dari jantung menuju seluruh tubuh." },
-
             new PilihanGanda("Ruang jantung yang memompa darah ke seluruh tubuh adalah ...",
                 new[] { "Bilik kiri", "Bilik kanan", "Serambi kiri", "Serambi kanan" }, "Bilik kiri")
             { Penjelasan = "Bilik kiri berotot tebal karena memompa darah kaya oksigen ke seluruh tubuh." },
@@ -268,12 +260,6 @@ public static class DemoKonten
             new PilihanGanda("Pembuluh darah terbesar yang keluar dari jantung adalah ...",
                 new[] { "Aorta", "Vena cava", "Arteri pulmonalis", "Kapiler" }, "Aorta")
             { Penjelasan = "Aorta adalah pembuluh terbesar yang membawa darah dari bilik kiri ke seluruh tubuh." },
-
-            new IsianSingkat("Pembuluh yang membawa darah kembali ke jantung disebut ...", "Vena")
-            { Penjelasan = "Vena membawa darah yang sudah sedikit oksigen kembali ke jantung." },
-
-            new BenarSalah("Darah dari bilik kiri kaya oksigen lalu dipompa ke seluruh tubuh.", true)
-            { Penjelasan = "Bilik kiri memompa darah kaya oksigen melalui aorta ke seluruh tubuh." },
 
             new PilihanGanda("Ruang jantung yang menerima darah dari seluruh tubuh adalah ...",
                 new[] { "Serambi kanan", "Serambi kiri", "Bilik kanan", "Bilik kiri" }, "Serambi kanan")
@@ -283,8 +269,26 @@ public static class DemoKonten
                 new[] { "Arteri pulmonalis", "Aorta", "Vena cava", "Arteri" }, "Arteri pulmonalis")
             { Penjelasan = "Arteri pulmonalis membawa darah ke paru-paru untuk mengambil oksigen." },
 
-            new BenarSalah("Jantung memompa darah agar oksigen dan nutrisi sampai ke seluruh tubuh.", true)
-            { Penjelasan = "Jantung memompa darah yang membawa oksigen dan nutrisi ke seluruh sel tubuh." },
+            new IsianSingkat("Ruang jantung yang memompa darah menuju paru-paru adalah bilik ...", "Kanan")
+            { Penjelasan = "Bilik kanan memompa darah menuju paru-paru untuk mengambil oksigen." },
+
+            new PilihanGanda("Pembuluh darah terkecil yang menghubungkan arteri dan vena disebut ...",
+                new[] { "Kapiler", "Aorta", "Vena cava", "Arteri pulmonalis" }, "Kapiler")
+            { Penjelasan = "Kapiler adalah pembuluh terkecil tempat pertukaran zat antara darah dan jaringan." },
+
+            new PilihanGanda("Darah dari seluruh tubuh yang miskin oksigen masuk ke jantung melalui ...",
+                new[] { "Vena cava", "Aorta", "Arteri pulmonalis", "Kapiler" }, "Vena cava")
+            { Penjelasan = "Vena cava membawa darah dari seluruh tubuh menuju serambi kanan jantung." },
+
+            new PilihanGanda("Fungsi utama darah dalam tubuh adalah ...",
+                new[] { "Mengangkut oksigen dan nutrisi", "Mencerna makanan", "Menyaring udara", "Menghasilkan empedu" }, "Mengangkut oksigen dan nutrisi")
+            { Penjelasan = "Darah mengangkut oksigen dan nutrisi ke seluruh sel serta membawa sisa metabolisme." },
+
+            new BenarSalah("Bilik jantung berfungsi memompa darah keluar dari jantung.", true)
+            { Penjelasan = "Bilik (ventrikel) memompa darah keluar dari jantung menuju paru-paru atau seluruh tubuh." },
+
+            new BenarSalah("Serambi jantung berfungsi menerima darah yang masuk ke jantung.", true)
+            { Penjelasan = "Serambi (atrium) menerima darah yang masuk ke jantung sebelum diteruskan ke bilik." },
         };
 
         return new LevelKonten(3, "Sistem Peredaran Darah", sistem, animasi, kuisFinal);
