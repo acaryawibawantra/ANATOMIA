@@ -18,6 +18,8 @@ internal static class Program
         var managerSkor = new ManagerSkor(penyimpanan);
         var managerProgres = new ManagerProgres(penyimpanan);
 
-        Application.Run(new FormUtama(DemoKonten.Semua(), managerSkor, managerProgres));
+        var konteks = new KonteksAplikasi(DemoKonten.Semua(), managerSkor, managerProgres);
+
+        Application.Run(new FormUtama(konteks));
     }
 }

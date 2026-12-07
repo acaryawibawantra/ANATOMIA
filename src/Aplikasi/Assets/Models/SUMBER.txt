@@ -1,0 +1,6 @@
+Model 3D organ (diubah: disederhanakan, dipotong, diwarnai, sebagian ditebalkan).
+
+- BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International.
+  mulut, kerongkongan, lambung, usus-halus, hidung, jantung, arteri, vena
+- HuBMAP CCF 3D Reference Object Library (VH_M_Lung v1.2), licensed under CC BY 4.0.
+  paru-paru, trakea

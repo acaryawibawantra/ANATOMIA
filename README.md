@@ -41,6 +41,7 @@ src/Logika/
 │   ├── OrganPernapasan.cs
 │   ├── OrganPeredaranDarah.cs
 │   └── SistemOrgan.cs  (komposisi: has-a List<Organ>)
+├── Anatomia3D/         Model organ 3D: pembaca berkas, perender z-buffer, sudut pandang
 ├── Kuis/               Jenis-jenis pertanyaan (K3)
 │   ├── Pertanyaan.cs  (abstract)
 │   ├── PilihanGanda.cs
@@ -124,6 +125,17 @@ classDiagram
     Animasi "1" *-- "n" Checkpoint
     Checkpoint --> Pertanyaan
 ```
+
+## Model 3D organ
+
+Setiap organ punya model 3D yang dapat diseret untuk memutar, diperbesar (tombol +/− atau roda mouse), dan diklik per bagian untuk menyorot serta membaca keterangannya. Berkas model ada di `src/Aplikasi/Assets/Models/`; cara membuatnya ulang ada di `tools/model3d/README.md`.
+
+Sumber data bentuk organ (diubah: disederhanakan, dipotong, diwarnai, dan sebagian ditebalkan):
+
+- **BodyParts3D**, © The Database Center for Life Science, lisensi [CC Attribution 4.0 International](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html): mulut, kerongkongan, lambung, usus halus, hidung, jantung, arteri, vena.
+- **HuBMAP CCF 3D Reference Object Library** (`VH_M_Lung`, v1.2), lisensi [CC BY 4.0](https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html): paru-paru dan trakea.
+
+Tampilan dan cara interaksi terinspirasi [Anatomy Atelier](https://anatomyatelier.org/); tidak ada berkas dari situs tersebut yang dipakai.
 
 ## Cara menjalankan (untuk pengembang)
 
