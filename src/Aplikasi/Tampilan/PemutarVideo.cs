@@ -1,51 +1,32 @@
-using System.Windows.Controls;
-using System.Windows.Forms.Integration;
-using System.Windows.Media;
+using LibVLCSharp.Shared;
+using LibVLCSharp.WinForms;
 
 namespace Aplikasi.Tampilan;
 
 /// <summary>
-/// Pemutar video MP4 yang ditanam di WinForms memakai WPF <see cref="MediaElement"/>
-/// (lewat <see cref="ElementHost"/>), karena WinForms tidak punya pemutar media bawaan.
-/// Kontrol ini memberi kendali putar/jeda, posisi waktu, serta event posisi &amp; selesai
-/// yang dipakai <c>FormAnimasi</c> untuk menjeda video di titik kuis mini.
+/// Pemutar video MP4 yang ditanam di WinForms memakai LibVLC (<see cref="VideoView"/>).
+/// LibVLC membawa decoder sendiri sehingga tidak bergantung pada codec Windows, GPU, atau
+/// rendering WPF. Kontrol ini memberi kendali putar/jeda, posisi waktu, serta event posisi
+/// &amp; selesai yang dipakai <c>FormAnimasi</c> untuk menjeda video di titik kuis mini.
 /// </summary>
-public sealed class PemutarVideo : System.Windows.Forms.UserControl
+public sealed class PemutarVideo : UserControl
 {
-    private readonly MediaElement _media = new()
-    {
-        LoadedBehavior = MediaState.Manual,
-        UnloadedBehavior = MediaState.Manual,
-        Stretch = Stretch.Uniform,
-        ScrubbingEnabled = true,
-    };
+    private static LibVLC? _libVlc;
 
-    private readonly ElementHost _host = new();
+    private readonly VideoView _tampilan = new() { Dock = DockStyle.Fill, BackColor = Color.Black };
     private readonly System.Windows.Forms.Timer _poll = new() { Interval = 120 };
+    private readonly System.Windows.Forms.Timer _batasBuka = new() { Interval = 10000 };
 
-    private readonly System.Windows.Forms.Timer _batasBuka = new() { Interval = 8000 };
-
+    private MediaPlayer? _pemain;
+    private Media? _media;
     private bool _adaIsi;
     private bool _sedangMemutar;
+    private bool _dibuang;
 
     public PemutarVideo()
     {
-        BackColor = System.Drawing.Color.Black;
-
-        var akar = new Border
-        {
-            Background = System.Windows.Media.Brushes.Black,
-            Child = _media,
-        };
-
-        _host.Dock = DockStyle.Fill;
-        _host.BackColor = System.Drawing.Color.Black;
-        _host.Child = akar;
-        Controls.Add(_host);
-
-        _media.MediaOpened += (_, _) => SaatTerbuka();
-        _media.MediaEnded += (_, _) => SaatSelesai();
-        _media.MediaFailed += (_, e) => Gagal?.Invoke(this, e.ErrorException?.Message ?? "Tidak bisa memutar video.");
+        BackColor = Color.Black;
+        Controls.Add(_tampilan);
 
         _poll.Tick += (_, _) => PosisiBerubah?.Invoke(this, Posisi);
 
@@ -53,7 +34,7 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
         {
             _batasBuka.Stop();
             if (!_adaIsi)
-                Gagal?.Invoke(this, "Video tidak terbuka (periksa codec H.264/AAC di Windows).");
+                Gagal?.Invoke(this, "Video tidak terbuka dalam 10 detik.");
         };
     }
 
@@ -69,6 +50,9 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
     /// <summary>Dipicu saat video gagal dibuka/diputar.</summary>
     public event EventHandler<string>? Gagal;
 
+    /// <summary>Alasan kegagalan terakhir saat <see cref="Muat"/> mengembalikan false (null bila hanya berkas yang tak ada).</summary>
+    public string? Galat { get; private set; }
+
     /// <summary>Apakah file video sudah dibuka dan siap diputar.</summary>
     public bool Siap => _adaIsi;
 
@@ -76,22 +60,45 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
     public double Durasi { get; private set; }
 
     /// <summary>Posisi waktu pemutaran saat ini (detik).</summary>
-    public double Posisi => _media.Position.TotalSeconds;
+    public double Posisi => _pemain is null ? 0 : Math.Max(0, _pemain.Time) / 1000.0;
 
     /// <summary>Apakah video sedang berjalan.</summary>
     public bool SedangMemutar => _sedangMemutar;
 
-    /// <summary>Memuat berkas video dari jalur absolut. Mengembalikan false bila berkas tidak ada.</summary>
+    /// <summary>Memuat berkas video dari jalur absolut dan mulai memutarnya. Mengembalikan false bila gagal.</summary>
     public bool Muat(string jalur)
     {
         if (string.IsNullOrWhiteSpace(jalur) || !File.Exists(jalur))
             return false;
 
-        _media.Source = new Uri(Path.GetFullPath(jalur));
+        try
+        {
+            if (_libVlc is null)
+            {
+                Core.Initialize();
+                _libVlc = new LibVLC("--no-osd", "--no-video-title-show");
+            }
 
-        // Pada LoadedBehavior=Manual, MediaElement baru membuka berkas setelah Play/Pause dipanggil;
-        // tanpa ini MediaOpened tidak pernah terpicu dan area video tetap kosong.
-        _media.Pause();
+            _pemain = new MediaPlayer(_libVlc);
+            _pemain.EnableMouseInput = false;
+            _pemain.EnableKeyInput = false;
+            _pemain.LengthChanged += (_, e) => UiAman(() => SaatPanjangDiketahui(e.Length));
+            _pemain.EndReached += (_, _) => UiAman(SaatSelesai);
+            _pemain.EncounteredError += (_, _) => UiAman(() =>
+                Gagal?.Invoke(this, "LibVLC tidak bisa memutar video ini."));
+
+            _tampilan.MediaPlayer = _pemain;
+
+            _media = new Media(_libVlc, jalur, FromType.FromPath);
+            _pemain.Play(_media);
+        }
+        catch (Exception ex)
+        {
+            Galat = ex.Message;
+            return false;
+        }
+
+        _sedangMemutar = true;
         _batasBuka.Start();
         _poll.Start();
         return true;
@@ -99,17 +106,17 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
 
     public void Putar()
     {
-        if (!_adaIsi)
+        if (_pemain is null)
             return;
 
-        _media.Play();
+        _pemain.Play();
         _sedangMemutar = true;
         _poll.Start();
     }
 
     public void Jeda()
     {
-        _media.Pause();
+        _pemain?.SetPause(true);
         _sedangMemutar = false;
         _poll.Stop();
     }
@@ -125,33 +132,21 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
     /// <summary>Melompat ke posisi waktu tertentu (detik).</summary>
     public void AturPosisi(double detik)
     {
-        var t = TimeSpan.FromSeconds(Math.Max(0, detik));
-        _media.Position = t;
+        if (_pemain is not null)
+            _pemain.Time = (long)(Math.Max(0, detik) * 1000);
+
         PosisiBerubah?.Invoke(this, Posisi);
     }
 
-    /// <summary>Meminta WPF dan ElementHost menggambar ulang setelah jendela tampil.</summary>
-    public void RefreshTampilan()
+    private void SaatPanjangDiketahui(long milidetik)
     {
-        if (!_host.IsHandleCreated)
+        if (milidetik <= 0)
             return;
 
-        _media.InvalidateMeasure();
-        _media.InvalidateArrange();
-        _media.InvalidateVisual();
-        _host.Invalidate();
-        _host.Update();
+        Durasi = milidetik / 1000.0;
+        if (_adaIsi)
+            return;
 
-        var ukuran = _host.Size;
-        _host.Size = new System.Drawing.Size(Math.Max(1, ukuran.Width - 2), Math.Max(1, ukuran.Height - 2));
-        _host.Size = ukuran;
-        _host.Invalidate();
-        _host.Update();
-    }
-
-    private void SaatTerbuka()
-    {
-        Durasi = _media.NaturalDuration.HasTimeSpan ? _media.NaturalDuration.TimeSpan.TotalSeconds : 0;
         _adaIsi = true;
         _batasBuka.Stop();
         VideoSiap?.Invoke(this, EventArgs.Empty);
@@ -165,21 +160,42 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
         VideoSelesai?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Event LibVLC datang dari thread lain; pindahkan ke thread UI (jangan panggil pemain langsung dari event).</summary>
+    private void UiAman(Action aksi)
+    {
+        if (_dibuang || !IsHandleCreated || IsDisposed)
+            return;
+
+        try { BeginInvoke(aksi); }
+        catch (InvalidOperationException) { }
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
+            _dibuang = true;
             _poll.Stop();
             _poll.Dispose();
             _batasBuka.Stop();
             _batasBuka.Dispose();
 
-            _media.Stop();
-            _media.Close();
-            _media.Source = null;
+            var pemain = _pemain;
+            var media = _media;
+            _pemain = null;
+            _media = null;
+            _tampilan.MediaPlayer = null;
 
-            _host.Child = null;
-            _host.Dispose();
+            // Menghentikan LibVLC di thread UI dapat menahan jendela; lakukan di latar belakang.
+            if (pemain is not null)
+            {
+                Task.Run(() =>
+                {
+                    pemain.Stop();
+                    pemain.Dispose();
+                    media?.Dispose();
+                });
+            }
         }
 
         base.Dispose(disposing);

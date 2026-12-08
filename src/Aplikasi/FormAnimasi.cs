@@ -80,12 +80,8 @@ public class FormAnimasi : FormLayar
 
         if (_modeVideo)
         {
-            // ElementHost/WPF dapat gagal dirender jika parent WinForms memakai double buffering.
-            DoubleBuffered = false;
-
             BangunPemutar();
             Load += (_, _) => SaatFormDimuat();
-            Shown += (_, _) => _pemutar?.RefreshTampilan();
         }
         else
         {
@@ -201,7 +197,7 @@ public class FormAnimasi : FormLayar
         _pemutar.VideoSelesai += (_, _) => SelesaikanVideo();
         _pemutar.Gagal += SaatVideoGagal;
 
-        // Host WPF tidak diletakkan di dalam PanggungVideo yang menggambar sendiri.
+        // Jendela asli pemutar tidak diletakkan di dalam PanggungVideo yang menggambar sendiri.
         Controls.Add(_pemutar);
         _pemutar.BringToFront();
     }
@@ -210,7 +206,14 @@ public class FormAnimasi : FormLayar
     private void SaatFormDimuat()
     {
         if (_pemutar is null || !_pemutar.Muat(_jalurVideo!))
+        {
+            if (_pemutar?.Galat is { } galat)
+                MessageBox.Show(this,
+                    $"Pemutar video tidak bisa dijalankan ({galat}). Aplikasi beralih ke animasi bawaan.",
+                    "Video bermasalah", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
             AktifkanModeAnimasi();
+        }
     }
 
     private void MulaiVideo()
@@ -219,7 +222,6 @@ public class FormAnimasi : FormLayar
             return;
 
         _pemutar.Putar();
-        _pemutar.RefreshTampilan();
         _sedangMain = true;
         PerbaruiTombolPutar();
         PerbaruiTampilanVideo(_pemutar.Posisi);
