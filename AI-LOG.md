@@ -23,7 +23,7 @@ bila memang tidak. Log yang jujur tidak mengurangi nilai.
 
 ## Anggota 2 — M Adhwa Athallah Tsani Anargya (akun GitHub: adhwaanargya-ui)
 
-- **Alat:** DeepSeek V4.1 Flash melalui OpenCode, dipakai pada sesi 8 Desember 2026.
+- **Alat:** DeepSeek V4.1 Flash Free melalui OpenCode, dipakai pada sesi 8 Desember 2026.
 - **Prompt ringkas:** "Pahami repo ANATOMIA lalu selesaikan issue #5, #15, #24, dan #25
   yang ditugaskan ke adhwaanargya-ui", "Lengkapi daftar organ tiap level sesuai issue #15
   dan tambahkan checkpoint lambung", "Susun diagram kelas akhir dan pemetaan K1–K7 yang
