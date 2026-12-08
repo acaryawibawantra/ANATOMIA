@@ -80,8 +80,12 @@ public class FormAnimasi : FormLayar
 
         if (_modeVideo)
         {
+            // ElementHost/WPF dapat gagal dirender jika parent WinForms memakai double buffering.
+            DoubleBuffered = false;
+
             BangunPemutar();
             Load += (_, _) => SaatFormDimuat();
+            Shown += (_, _) => _pemutar?.RefreshTampilan();
         }
         else
         {
@@ -189,7 +193,7 @@ public class FormAnimasi : FormLayar
     {
         _pemutar = new PemutarVideo
         {
-            Location = new Point(0, 0),
+            Location = new Point(PanggungX, PanggungY),
             Size = new Size(PanggungLebar, VideoTinggi),
         };
         _pemutar.VideoSiap += (_, _) => MulaiVideo();
@@ -197,7 +201,8 @@ public class FormAnimasi : FormLayar
         _pemutar.VideoSelesai += (_, _) => SelesaikanVideo();
         _pemutar.Gagal += SaatVideoGagal;
 
-        _panggung.Controls.Add(_pemutar);
+        // Host WPF tidak diletakkan di dalam PanggungVideo yang menggambar sendiri.
+        Controls.Add(_pemutar);
         _pemutar.BringToFront();
     }
 
@@ -214,6 +219,7 @@ public class FormAnimasi : FormLayar
             return;
 
         _pemutar.Putar();
+        _pemutar.RefreshTampilan();
         _sedangMain = true;
         PerbaruiTombolPutar();
         PerbaruiTampilanVideo(_pemutar.Posisi);
