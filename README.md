@@ -8,8 +8,8 @@ final dan melihat rekap jawaban beserta penjelasannya.
 ## Tautan
 
 - Repo GitHub: <https://github.com/acaryawibawantra/ANATOMIA>
-- Paket rilis (zip siap jalan): _belum tersedia — diunggah ke tab **Releases** pada pos M3.
-  Setelah zip diunggah, tautannya ditulis di sini._
+- Paket rilis (zip siap jalan): _belum tersedia — perlu diunggah ke tab **Releases**
+  sebelum batas akhir 13 Desember 2026. Setelah zip diunggah, tautannya ditulis di sini._
 
 ## Kelompok
 
