@@ -23,6 +23,8 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
     private readonly ElementHost _host = new();
     private readonly System.Windows.Forms.Timer _poll = new() { Interval = 120 };
 
+    private readonly System.Windows.Forms.Timer _batasBuka = new() { Interval = 8000 };
+
     private bool _adaIsi;
     private bool _sedangMemutar;
 
@@ -30,9 +32,15 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
     {
         BackColor = System.Drawing.Color.Black;
 
+        var akar = new Border
+        {
+            Background = System.Windows.Media.Brushes.Black,
+            Child = _media,
+        };
+
         _host.Dock = DockStyle.Fill;
         _host.BackColor = System.Drawing.Color.Black;
-        _host.Child = _media;
+        _host.Child = akar;
         Controls.Add(_host);
 
         _media.MediaOpened += (_, _) => SaatTerbuka();
@@ -40,6 +48,13 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
         _media.MediaFailed += (_, e) => Gagal?.Invoke(this, e.ErrorException?.Message ?? "Tidak bisa memutar video.");
 
         _poll.Tick += (_, _) => PosisiBerubah?.Invoke(this, Posisi);
+
+        _batasBuka.Tick += (_, _) =>
+        {
+            _batasBuka.Stop();
+            if (!_adaIsi)
+                Gagal?.Invoke(this, "Video tidak terbuka (periksa codec H.264/AAC di Windows).");
+        };
     }
 
     /// <summary>Dipicu saat video berhasil dibuka (durasi sudah diketahui).</summary>
@@ -73,6 +88,11 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
             return false;
 
         _media.Source = new Uri(Path.GetFullPath(jalur));
+
+        // Pada LoadedBehavior=Manual, MediaElement baru membuka berkas setelah Play/Pause dipanggil;
+        // tanpa ini MediaOpened tidak pernah terpicu dan area video tetap kosong.
+        _media.Pause();
+        _batasBuka.Start();
         _poll.Start();
         return true;
     }
@@ -110,10 +130,30 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
         PosisiBerubah?.Invoke(this, Posisi);
     }
 
+    /// <summary>Meminta WPF dan ElementHost menggambar ulang setelah jendela tampil.</summary>
+    public void RefreshTampilan()
+    {
+        if (!_host.IsHandleCreated)
+            return;
+
+        _media.InvalidateMeasure();
+        _media.InvalidateArrange();
+        _media.InvalidateVisual();
+        _host.Invalidate();
+        _host.Update();
+
+        var ukuran = _host.Size;
+        _host.Size = new System.Drawing.Size(Math.Max(1, ukuran.Width - 2), Math.Max(1, ukuran.Height - 2));
+        _host.Size = ukuran;
+        _host.Invalidate();
+        _host.Update();
+    }
+
     private void SaatTerbuka()
     {
         Durasi = _media.NaturalDuration.HasTimeSpan ? _media.NaturalDuration.TimeSpan.TotalSeconds : 0;
         _adaIsi = true;
+        _batasBuka.Stop();
         VideoSiap?.Invoke(this, EventArgs.Empty);
         PosisiBerubah?.Invoke(this, Posisi);
     }
@@ -131,6 +171,8 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
         {
             _poll.Stop();
             _poll.Dispose();
+            _batasBuka.Stop();
+            _batasBuka.Dispose();
 
             _media.Stop();
             _media.Close();
