@@ -65,7 +65,7 @@ Aturan emas saat produksi:
 |---|---|---|
 | Mulut | "Organ yang memulai proses pencernaan makanan adalah ..." | **Mulut** |
 | Kerongkongan | "Nama lain dari kerongkongan adalah ..." | **Esofagus** |
-| Lambung | *(belum ada — disarankan ditambah)* | — |
+| Lambung | "Enzim di lambung yang memecah protein disebut ..." | **Pepsin** |
 | Usus Halus | "Zat yang diserap usus halus untuk diedarkan ke seluruh tubuh adalah ..." | **Sari-sari makanan** |
 
 ### Checklist: apakah video sudah menutup kuis final?
@@ -191,13 +191,17 @@ Aturan emas saat produksi:
 
 ## Catatan & tindak lanjut
 
-1. **Babak Lambung (Video 1) belum punya kuis mini.** Kode saat ini memasang checkpoint
-   hanya di adegan Mulut, Kerongkongan, dan Usus Halus. Bila ingin tiap organ kebagian
-   kuis mini, perlu ditambah 1 checkpoint di Lambung (kode + file xlsx), mis.
-   *"Enzim di lambung yang memecah protein disebut ... (Pepsin)"*. Narasi Babak 3
-   sudah menyebutkan pepsin, jadi video tidak perlu diubah.
+1. **Kuis mini Babak Lambung (Video 1) sudah ditambahkan.** Checkpoint keempat
+   (*"Enzim di lambung yang memecah protein disebut ... (Pepsin)"*) dipasang pada
+   detik 98 di `DemoKonten.cs`, jadi sekarang setiap babak organ punya kuis mini.
+   Narasi Babak 3 sudah menyebutkan pepsin, jadi video tidak perlu diubah.
 2. **Sinkronisasi titik henti.** Saat video dipasang ke aplikasi, kuis mini muncul di
    akhir tiap babak organ. Catat timestamp akhir tiap babak (kolom "Detik muncul" di
    file `bank-soal-anatomia.xlsx`) agar pop-up tepat waktu.
 3. **Nomor babak ≠ nomor soal.** Judul babak di video memakai nama organ, sedangkan
    ID soal di xlsx memakai kode (mis. `PC-MINI-01`). Peta lengkap: see sheet **Bank Soal**.
+4. **Organ tambahan di halaman materi.** Halaman materi kini juga menampilkan organ
+   pelengkap yang tidak dibahas sebagai babak video: usus besar, hati, dan pankreas
+   (Pencernaan); bronkus dan diafragma (Pernapasan); kapiler dan darah (Peredaran).
+   Organ ini memakai ilustrasi sistem sebagai tampilan 2D karena belum punya model 3D.
+   Video tidak perlu diubah; tambahan ini memperkaya eksplorasi organ, bukan kuis.

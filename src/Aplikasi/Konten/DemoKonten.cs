@@ -6,9 +6,10 @@ namespace Aplikasi.Konten;
 
 /// <summary>
 /// Konten pembelajaran 3 level (Pencernaan, Pernapasan, Peredaran Darah).
-/// Setiap level berisi sistem organ, animasi dengan 3 checkpoint kuis mini,
+/// Setiap level berisi sistem organ, animasi dengan 3–4 checkpoint kuis mini,
 /// dan bank kuis final berisi 10 butir (pilihan ganda, benar/salah, isian singkat).
 /// Soal checkpoint dan kuis final sengaja dibuat berbeda agar tidak mengulang butir yang sama.
+/// Total isi: 17 organ + 10 kuis mini + 30 soal kuis final = 57 butir.
 /// </summary>
 public static class DemoKonten
 {
@@ -39,10 +40,22 @@ public static class DemoKonten
         ususHalus.TambahBagian("Usus kosong");
         ususHalus.TambahBagian("Usus penyerapan");
 
+        var ususBesar = new OrganPencernaan("Usus Besar", "Rongga perut bagian bawah", "Menyerap air dan membentuk sisa makanan", "Images/usus-besar.png");
+        ususBesar.TambahBagian("Kolon");
+        ususBesar.TambahBagian("Rektum");
+
+        var hati = new OrganPencernaan("Hati", "Rongga perut kanan atas", "Menghasilkan empedu untuk membantu pencernaan lemak", "Images/hati.png");
+        hati.TambahBagian("Kantung empedu");
+        hati.TambahBagian("Empedu");
+
+        var pankreas = new OrganPencernaan("Pankreas", "Rongga perut, di belakang lambung", "Menghasilkan enzim pencernaan dan hormon insulin", "Images/pankreas.png");
+        pankreas.TambahBagian("Enzim pencernaan");
+        pankreas.TambahBagian("Insulin");
+
         var sistem = new SistemOrgan(
             "Sistem Pencernaan",
             "Mengolah makanan menjadi energi dan nutrisi bagi tubuh.",
-            new Organ[] { mulut, kerongkongan, lambung, ususHalus });
+            new Organ[] { mulut, kerongkongan, lambung, ususHalus, ususBesar, hati, pankreas });
 
         var animasi = new Animasi("Level 1 — Sistem Pencernaan");
         animasi.TambahFrame(new Frame("Mulut", "Makanan dikunyah oleh gigi dan dicampur air liur.", 6));
@@ -64,6 +77,13 @@ public static class DemoKonten
         {
             Penjelasan = "Kerongkongan disebut juga esofagus, saluran yang mendorong makanan ke lambung.",
         }, detikMuncul: 71.5);
+
+        animasi.TambahCheckpoint(2, new IsianSingkat(
+            "Enzim di lambung yang memecah protein disebut ...",
+            "Pepsin")
+        {
+            Penjelasan = "Lambung menghasilkan asam lambung dan enzim pepsin. Pepsin memecah protein menjadi bagian yang lebih kecil.",
+        }, detikMuncul: 98.0);
 
         animasi.TambahCheckpoint(3, new PilihanGanda(
             "Zat yang diserap usus halus untuk diedarkan ke seluruh tubuh adalah ...",
@@ -129,10 +149,17 @@ public static class DemoKonten
         paruParu.TambahBagian("Bronkus");
         paruParu.TambahBagian("Alveolus");
 
+        var bronkus = new OrganPernapasan("Bronkus", "Rongga dada", "Membagi udara ke paru-paru kiri dan kanan", "Images/bronkus.png");
+        bronkus.TambahBagian("Bronkus kiri");
+        bronkus.TambahBagian("Bronkus kanan");
+
+        var diafragma = new OrganPernapasan("Diafragma", "Dasar rongga dada", "Membantu pernapasan dengan bergerak naik dan turun", "Images/diafragma.png");
+        diafragma.TambahBagian("Otot diafragma");
+
         var sistem = new SistemOrgan(
             "Sistem Pernapasan",
             "Memasukkan oksigen dan membuang karbon dioksida dari tubuh.",
-            new Organ[] { hidung, trakea, paruParu });
+            new Organ[] { hidung, trakea, paruParu, bronkus, diafragma });
 
         var animasi = new Animasi("Level 2 — Sistem Pernapasan");
         animasi.TambahFrame(new Frame("Hidung", "Udara masuk, disaring rambut hidung dan dihangatkan.", 5));
@@ -218,10 +245,17 @@ public static class DemoKonten
         var vena = new OrganPeredaranDarah("Vena", "Seluruh tubuh", "Membawa darah menuju jantung", "Images/vena.png");
         vena.TambahBagian("Vena cava");
 
+        var kapiler = new OrganPeredaranDarah("Kapiler", "Seluruh jaringan tubuh", "Tempat pertukaran oksigen, nutrisi, dan sisa metabolisme", "Images/kapiler.png");
+        kapiler.TambahBagian("Dinding tipis");
+
+        var darah = new OrganPeredaranDarah("Darah", "Seluruh tubuh", "Mengangkut oksigen, nutrisi, dan sisa metabolisme", "Images/darah.png");
+        darah.TambahBagian("Sel darah merah");
+        darah.TambahBagian("Plasma darah");
+
         var sistem = new SistemOrgan(
             "Sistem Peredaran Darah",
             "Mengalirkan darah, oksigen dan nutrisi ke seluruh tubuh.",
-            new Organ[] { jantung, arteri, vena });
+            new Organ[] { jantung, arteri, vena, kapiler, darah });
 
         var animasi = new Animasi("Level 3 — Sistem Peredaran Darah");
         animasi.TambahFrame(new Frame("Jantung", "Jantung memompa darah keluar melalui arteri.", 6));
