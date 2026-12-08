@@ -8,7 +8,16 @@ namespace Logika.Pemutaran;
 /// </summary>
 public class Checkpoint
 {
-    public Checkpoint(int indeksFrame, Pertanyaan pertanyaan, double? detikMuncul = null)
+    /// <summary>
+    /// Membuat checkpoint tanpa penanda waktu video (dipicu dari urutan frame animasi bawaan).
+    /// Konstruktor berantai ini memusatkan validasi pada satu tempat (K5).
+    /// </summary>
+    public Checkpoint(int indeksFrame, Pertanyaan pertanyaan)
+        : this(indeksFrame, pertanyaan, null)
+    {
+    }
+
+    public Checkpoint(int indeksFrame, Pertanyaan pertanyaan, double? detikMuncul)
     {
         if (indeksFrame < 0)
             throw new ArgumentOutOfRangeException(nameof(indeksFrame), "Indeks frame tidak boleh negatif.");
