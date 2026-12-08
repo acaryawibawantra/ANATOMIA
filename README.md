@@ -249,6 +249,33 @@ classDiagram
     }
     HasilEvaluasi "1" *-- "0..*" JawabanKuis
 
+    class ModelOrgan3D {
+        +IReadOnlyList~BagianOrgan~ Bagian
+        +float Yaw
+        +float Pitch
+        +Putar(float, float) void
+        +ResetRotasi() void
+    }
+    class BagianOrgan {
+        +string Nama
+        +string Keterangan
+        +int Warna
+        +IReadOnlyList~Titik3~ Titik
+    }
+    class PerenderOrgan {
+        +Render(ModelOrgan3D, PengaturanRender) HasilRender
+    }
+    class PembacaModel {
+        +Muat(Stream) ModelOrgan3D
+    }
+    class KatalogModel {
+        +NamaBerkas(string) string?
+    }
+    ModelOrgan3D "1" *-- "1..*" BagianOrgan
+    PerenderOrgan --> ModelOrgan3D
+    PembacaModel ..> ModelOrgan3D
+    KatalogModel ..> ModelOrgan3D
+
     class LevelKonten {
         +int NomorLevel
         +string Judul
