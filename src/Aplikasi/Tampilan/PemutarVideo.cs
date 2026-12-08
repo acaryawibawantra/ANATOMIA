@@ -30,9 +30,17 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
     {
         BackColor = System.Drawing.Color.Black;
 
+        // Akar WPF dibuat opak (hitam). Tanpa latar opak, ElementHost kerap menampilkan
+        // permukaan tembus pandang yang terlihat seperti "area hitam/kosong".
+        var akar = new Border
+        {
+            Background = System.Windows.Media.Brushes.Black,
+            Child = _media,
+        };
+
         _host.Dock = DockStyle.Fill;
         _host.BackColor = System.Drawing.Color.Black;
-        _host.Child = _media;
+        _host.Child = akar;
         Controls.Add(_host);
 
         _media.MediaOpened += (_, _) => SaatTerbuka();
@@ -108,6 +116,32 @@ public sealed class PemutarVideo : System.Windows.Forms.UserControl
         var t = TimeSpan.FromSeconds(Math.Max(0, detik));
         _media.Position = t;
         PosisiBerubah?.Invoke(this, Posisi);
+    }
+
+    /// <summary>
+    /// Memaksa WPF menggambar ulang isi ElementHost. Kadang ElementHost tidak menggambar
+    /// apa pun sampai ukurannya berubah; karena itu ukuran host digoyang sebentar lalu
+    /// dikembalikan. Aman dipanggil setelah jendela benar-benar tampil.
+    /// </summary>
+    public void RefreshTampilan()
+    {
+        if (!_host.IsHandleCreated)
+            return;
+
+        _media.InvalidateMeasure();
+        _media.InvalidateArrange();
+        _media.InvalidateVisual();
+        _host.Invalidate();
+        _host.Update();
+
+        var dok = _host.Dock;
+        var ukuran = _host.Size;
+        _host.Dock = DockStyle.None;
+        _host.Size = new System.Drawing.Size(Math.Max(1, ukuran.Width - 2), Math.Max(1, ukuran.Height - 2));
+        _host.Size = ukuran;
+        _host.Dock = dok;
+        _host.Invalidate();
+        _host.Update();
     }
 
     private void SaatTerbuka()

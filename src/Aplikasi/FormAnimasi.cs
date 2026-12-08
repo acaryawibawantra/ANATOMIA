@@ -33,6 +33,7 @@ public class FormAnimasi : FormLayar
     private readonly Color _warnaLatar;
     private readonly SesiBelajar _sesi;
     private readonly System.Windows.Forms.Timer _timer = new();
+    private readonly System.Windows.Forms.Timer _tungguVideo = new() { Interval = 6000 };
 
     private readonly PanggungVideo _panggung = new();
     private readonly Tombol _btnPutar = new();
@@ -75,13 +76,19 @@ public class FormAnimasi : FormLayar
 
         _sesi.Animasi.CheckpointTercapai += SaatCheckpointTercapai;
         _timer.Tick += (_, _) => { _timer.Stop(); Maju(); };
+        _tungguVideo.Tick += (_, _) => SaatTungguVideoHabis();
 
         _sesi.Animasi.Mulai();
 
         if (_modeVideo)
         {
+            // Mematikan double buffering form: permukaan WPF (ElementHost) sering tidak
+            // tergambar di atas form WinForms yang memakai double buffering.
+            DoubleBuffered = false;
+
             BangunPemutar();
             Load += (_, _) => SaatFormDimuat();
+            Shown += (_, _) => _pemutar?.RefreshTampilan();
         }
         else
         {
@@ -189,7 +196,7 @@ public class FormAnimasi : FormLayar
     {
         _pemutar = new PemutarVideo
         {
-            Location = new Point(0, 0),
+            Location = new Point(PanggungX, PanggungY),
             Size = new Size(PanggungLebar, VideoTinggi),
         };
         _pemutar.VideoSiap += (_, _) => MulaiVideo();
@@ -197,7 +204,9 @@ public class FormAnimasi : FormLayar
         _pemutar.VideoSelesai += (_, _) => SelesaikanVideo();
         _pemutar.Gagal += SaatVideoGagal;
 
-        _panggung.Controls.Add(_pemutar);
+        // Pemutar ditempel langsung ke form (bukan ke panggung yang menggambar sendiri),
+        // supaya permukaan WPF tidak tertimpa oleh gambar kustom WinForms.
+        Controls.Add(_pemutar);
         _pemutar.BringToFront();
     }
 
@@ -205,7 +214,26 @@ public class FormAnimasi : FormLayar
     private void SaatFormDimuat()
     {
         if (_pemutar is null || !_pemutar.Muat(_jalurVideo!))
+        {
             AktifkanModeAnimasi();
+            return;
+        }
+
+        // Berjaga-jaga: bila video tak kunjung terbuka, kembali ke animasi bawaan.
+        _tungguVideo.Start();
+    }
+
+    private void SaatTungguVideoHabis()
+    {
+        _tungguVideo.Stop();
+
+        if (_pemutar is null || _pemutar.Siap)
+            return;
+
+        MessageBox.Show(this,
+            "Video tidak bisa dibuka pada perangkat ini. Aplikasi beralih ke animasi bawaan.",
+            "Video bermasalah", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        AktifkanModeAnimasi();
     }
 
     private void MulaiVideo()
@@ -213,7 +241,9 @@ public class FormAnimasi : FormLayar
         if (_pemutar is null)
             return;
 
+        _tungguVideo.Stop();
         _pemutar.Putar();
+        _pemutar.RefreshTampilan();
         _sedangMain = true;
         PerbaruiTombolPutar();
         PerbaruiTampilanVideo(_pemutar.Posisi);
@@ -222,6 +252,7 @@ public class FormAnimasi : FormLayar
     /// <summary>Kembali ke animasi bawaan (mis. video level ini belum tersedia/gagal dibuka).</summary>
     private void AktifkanModeAnimasi()
     {
+        _tungguVideo.Stop();
         _modeVideo = false;
 
         if (_pemutar is not null)
@@ -805,6 +836,8 @@ public class FormAnimasi : FormLayar
         {
             _timer.Stop();
             _timer.Dispose();
+            _tungguVideo.Stop();
+            _tungguVideo.Dispose();
 
             _sesi.Animasi.CheckpointTercapai -= SaatCheckpointTercapai;
             _sesi.Dispose();
