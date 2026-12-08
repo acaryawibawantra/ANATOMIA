@@ -6,15 +6,21 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Logika\Logika.csproj" />
   </ItemGroup>
 
+  <!-- UseWPF (untuk pemutar video) menghapus implicit using System.IO; dikembalikan agar tetap tersedia. -->
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
   <!-- Aset (font, gambar, video) ikut disalin ke folder keluaran saat build/publish. -->
   <ItemGroup>
-    <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

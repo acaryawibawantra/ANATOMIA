@@ -54,13 +54,35 @@ public class Animasi
         _daftarFrame.Add(frame);
     }
 
-    /// <summary>Menambahkan checkpoint pada frame tertentu (harus menunjuk frame yang sudah ada).</summary>
-    public void TambahCheckpoint(int indeksFrame, Pertanyaan pertanyaan)
+    /// <summary>
+    /// Menambahkan checkpoint pada frame tertentu (harus menunjuk frame yang sudah ada).
+    /// <paramref name="detikMuncul"/> opsional: penanda waktu (detik) untuk pemutaran video eksternal.
+    /// </summary>
+    public void TambahCheckpoint(int indeksFrame, Pertanyaan pertanyaan, double? detikMuncul = null)
     {
         if (indeksFrame < 0 || indeksFrame >= _daftarFrame.Count)
             throw new ArgumentOutOfRangeException(nameof(indeksFrame), "Indeks checkpoint harus menunjuk frame yang sudah ditambahkan.");
 
-        _daftarCheckpoint.Add(new Checkpoint(indeksFrame, pertanyaan));
+        _daftarCheckpoint.Add(new Checkpoint(indeksFrame, pertanyaan, detikMuncul));
+    }
+
+    /// <summary>
+    /// Mengaktifkan checkpoint tertentu secara manual. Dipakai ketika pemutaran dikendalikan video
+    /// eksternal (bukan frame animasi bawaan). Memicu <see cref="CheckpointTercapai"/> seperti biasa
+    /// sehingga alur penilaian tetap sama.
+    /// </summary>
+    public void AktifkanCheckpoint(Checkpoint checkpoint)
+    {
+        ArgumentNullException.ThrowIfNull(checkpoint);
+
+        if (!_daftarCheckpoint.Contains(checkpoint))
+            throw new ArgumentException("Checkpoint tidak dikenal pada animasi ini.", nameof(checkpoint));
+
+        if (checkpoint.SudahDijawab)
+            return;
+
+        _aktif = checkpoint;
+        CheckpointTercapai?.Invoke(this, new CheckpointTercapaiEventArgs(checkpoint.IndeksFrame, checkpoint.Pertanyaan.Teks));
     }
 
     /// <summary>Mengembalikan animasi ke frame awal (untuk mengulang level).</summary>
