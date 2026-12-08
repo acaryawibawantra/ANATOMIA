@@ -143,7 +143,8 @@ public class Animasi
         }
         catch (ArgumentException ex)
         {
-            // Jawaban yang bentuknya tidak dikenal dibungkus menjadi exception kustom (K5).
+            // Subkelas Pertanyaan boleh melempar ArgumentException untuk format jawaban yang
+            // tidak dikenal; di lapisan animasi kesalahan itu dibungkus menjadi exception domain.
             throw new JawabanTidakValidException("Jawaban tidak dapat diperiksa.", jawaban, ex);
         }
         finally
