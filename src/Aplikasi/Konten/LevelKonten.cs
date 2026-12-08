@@ -19,7 +19,8 @@ public sealed class LevelKonten
         string judul,
         SistemOrgan sistem,
         Animasi animasi,
-        IEnumerable<Pertanyaan>? kuisFinal = null)
+        IEnumerable<Pertanyaan>? kuisFinal = null,
+        string? berkasVideo = null)
     {
         if (nomorLevel < 1)
             throw new ArgumentOutOfRangeException(nameof(nomorLevel), "Nomor level minimal 1.");
@@ -29,6 +30,7 @@ public sealed class LevelKonten
         Sistem = sistem ?? throw new ArgumentNullException(nameof(sistem));
         Animasi = animasi ?? throw new ArgumentNullException(nameof(animasi));
         _kuisFinal = kuisFinal?.ToList() ?? new List<Pertanyaan>();
+        BerkasVideo = string.IsNullOrWhiteSpace(berkasVideo) ? null : berkasVideo.Trim();
     }
 
     public int NomorLevel { get; }
@@ -38,6 +40,12 @@ public sealed class LevelKonten
     public SistemOrgan Sistem { get; }
 
     public Animasi Animasi { get; }
+
+    /// <summary>
+    /// Nama berkas video MP4 level ini (mis. "pencernaan.mp4") di folder Assets/Videos.
+    /// Bila null, video belum tersedia sehingga aplikasi memakai animasi bawaan.
+    /// </summary>
+    public string? BerkasVideo { get; }
 
     /// <summary>Bank soal kuis final level ini (10 butir).</summary>
     public IReadOnlyList<Pertanyaan> KuisFinal => _kuisFinal.AsReadOnly();

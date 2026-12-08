@@ -56,14 +56,14 @@ public static class DemoKonten
             "Mulut")
         {
             Penjelasan = "Pencernaan dimulai di mulut. Gigi mengunyah makanan dan air liur memecah zat tepung.",
-        });
+        }, detikMuncul: 44.0);
 
         animasi.TambahCheckpoint(1, new IsianSingkat(
             "Nama lain dari kerongkongan adalah ...",
             "Esofagus")
         {
             Penjelasan = "Kerongkongan disebut juga esofagus, saluran yang mendorong makanan ke lambung.",
-        });
+        }, detikMuncul: 71.5);
 
         animasi.TambahCheckpoint(3, new PilihanGanda(
             "Zat yang diserap usus halus untuk diedarkan ke seluruh tubuh adalah ...",
@@ -71,7 +71,7 @@ public static class DemoKonten
             "Sari-sari makanan")
         {
             Penjelasan = "Usus halus menyerap sari-sari makanan yang kemudian diedarkan darah ke seluruh tubuh.",
-        });
+        }, detikMuncul: 122.5);
 
         var kuisFinal = new List<Pertanyaan>
         {
@@ -113,7 +113,7 @@ public static class DemoKonten
             { Penjelasan = "Usus dua belas jari (duodenum) adalah bagian pertama usus halus setelah lambung." },
         };
 
-        return new LevelKonten(1, "Sistem Pencernaan", sistem, animasi, kuisFinal);
+        return new LevelKonten(1, "Sistem Pencernaan", sistem, animasi, kuisFinal, "pencernaan.mp4");
     }
 
     private static LevelKonten LevelPernapasan()
@@ -144,7 +144,7 @@ public static class DemoKonten
             true)
         {
             Penjelasan = "Rambut hidung dan selaput lendir menyaring debu serta menghangatkan udara yang masuk.",
-        });
+        }, detikMuncul: 31.0);
 
         animasi.TambahCheckpoint(1, new PilihanGanda(
             "Saluran yang menghubungkan hidung dengan paru-paru adalah ...",
@@ -152,7 +152,7 @@ public static class DemoKonten
             "Trakea")
         {
             Penjelasan = "Trakea (batang tenggorokan) menyalurkan udara dari hidung menuju paru-paru.",
-        });
+        }, detikMuncul: 50.5);
 
         animasi.TambahCheckpoint(2, new PilihanGanda(
             "Tempat pertukaran oksigen dan karbon dioksida di paru-paru adalah ...",
@@ -160,7 +160,7 @@ public static class DemoKonten
             "Alveolus")
         {
             Penjelasan = "Di alveolus, oksigen masuk ke darah dan karbon dioksida dikeluarkan.",
-        });
+        }, detikMuncul: 87.0);
 
         var kuisFinal = new List<Pertanyaan>
         {
@@ -201,7 +201,7 @@ public static class DemoKonten
             { Penjelasan = "Dinding alveolus tipis agar oksigen dan karbon dioksida mudah bertukar dengan darah." },
         };
 
-        return new LevelKonten(2, "Sistem Pernapasan", sistem, animasi, kuisFinal);
+        return new LevelKonten(2, "Sistem Pernapasan", sistem, animasi, kuisFinal, "pernapasan.mp4");
     }
 
     private static LevelKonten LevelPeredaranDarah()
@@ -234,7 +234,7 @@ public static class DemoKonten
             "Empat")
         {
             Penjelasan = "Jantung punya 4 ruang: serambi kanan, serambi kiri, bilik kanan, dan bilik kiri.",
-        });
+        }, detikMuncul: 54.0);
 
         animasi.TambahCheckpoint(1, new PilihanGanda(
             "Pembuluh yang membawa darah keluar dari jantung disebut ...",
@@ -242,14 +242,14 @@ public static class DemoKonten
             "Arteri")
         {
             Penjelasan = "Arteri membawa darah keluar dari jantung menuju seluruh tubuh.",
-        });
+        }, detikMuncul: 98.5);
 
         animasi.TambahCheckpoint(2, new BenarSalah(
             "Vena adalah pembuluh darah yang membawa darah menuju jantung.",
             true)
         {
             Penjelasan = "Vena membawa darah kembali ke jantung, sedangkan arteri membawa darah keluar dari jantung.",
-        });
+        }, detikMuncul: 128.0);
 
         var kuisFinal = new List<Pertanyaan>
         {
@@ -291,6 +291,6 @@ public static class DemoKonten
             { Penjelasan = "Serambi (atrium) menerima darah yang masuk ke jantung sebelum diteruskan ke bilik." },
         };
 
-        return new LevelKonten(3, "Sistem Peredaran Darah", sistem, animasi, kuisFinal);
+        return new LevelKonten(3, "Sistem Peredaran Darah", sistem, animasi, kuisFinal, "darah.mp4");
     }
 }

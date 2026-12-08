@@ -42,6 +42,11 @@ public class FormAnimasi : FormLayar
 
     private readonly List<OpsiJawaban> _opsi = new();
     private readonly List<string> _nilaiOpsi = new();
+    private readonly HashSet<Checkpoint> _sudahDipicu = new();
+
+    private readonly string? _jalurVideo;
+    private PemutarVideo? _pemutar;
+    private bool _modeVideo;
 
     private Kartu? _popup;
     private TextBox? _kotakIsian;
@@ -60,6 +65,8 @@ public class FormAnimasi : FormLayar
         _jenis = Ilustrasi.DariNama(level.Sistem.Nama);
         _warnaLatar = Ilustrasi.Latar(_jenis);
         _sesi = new SesiBelajar(level.NomorLevel, level.Animasi, konteks.Skor, konteks.Strategi);
+        _jalurVideo = CariJalurVideo(level);
+        _modeVideo = _jalurVideo is not null;
 
         Text = $"ANATOMIA — Video {_level.JudulSingkat}";
 
@@ -70,10 +77,29 @@ public class FormAnimasi : FormLayar
         _timer.Tick += (_, _) => { _timer.Stop(); Maju(); };
 
         _sesi.Animasi.Mulai();
-        _sedangMain = true;
-        PerbaruiTombolPutar();
-        PerbaruiTampilan();
-        Jadwalkan();
+
+        if (_modeVideo)
+        {
+            BangunPemutar();
+            Load += (_, _) => SaatFormDimuat();
+        }
+        else
+        {
+            AktifkanModeAnimasi();
+        }
+    }
+
+    /// <summary>
+    /// Menentukan jalur berkas video MP4 level ini di folder Assets/Videos.
+    /// Mengembalikan null bila level belum punya video (mis. level 3) atau berkasnya tidak ada.
+    /// </summary>
+    private static string? CariJalurVideo(LevelKonten level)
+    {
+        if (level.BerkasVideo is null)
+            return null;
+
+        var jalur = Path.Combine(AppContext.BaseDirectory, "Assets", "Videos", level.BerkasVideo);
+        return File.Exists(jalur) ? jalur : null;
     }
 
     // ---------------------------------------------------------------- Header
@@ -157,12 +183,165 @@ public class FormAnimasi : FormLayar
         _btnPutar.Invalidate();
     }
 
+    // ---------------------------------------------------------------- Video MP4
+
+    private void BangunPemutar()
+    {
+        _pemutar = new PemutarVideo
+        {
+            Location = new Point(0, 0),
+            Size = new Size(PanggungLebar, VideoTinggi),
+        };
+        _pemutar.VideoSiap += (_, _) => MulaiVideo();
+        _pemutar.PosisiBerubah += SaatPosisiBerubah;
+        _pemutar.VideoSelesai += (_, _) => SelesaikanVideo();
+        _pemutar.Gagal += SaatVideoGagal;
+
+        _panggung.Controls.Add(_pemutar);
+        _pemutar.BringToFront();
+    }
+
+    /// <summary>Memuat berkas video setelah jendela siap, lalu memutarnya otomatis.</summary>
+    private void SaatFormDimuat()
+    {
+        if (_pemutar is null || !_pemutar.Muat(_jalurVideo!))
+            AktifkanModeAnimasi();
+    }
+
+    private void MulaiVideo()
+    {
+        if (_pemutar is null)
+            return;
+
+        _pemutar.Putar();
+        _sedangMain = true;
+        PerbaruiTombolPutar();
+        PerbaruiTampilanVideo(_pemutar.Posisi);
+    }
+
+    /// <summary>Kembali ke animasi bawaan (mis. video level ini belum tersedia/gagal dibuka).</summary>
+    private void AktifkanModeAnimasi()
+    {
+        _modeVideo = false;
+
+        if (_pemutar is not null)
+        {
+            _pemutar.Visible = false;
+            _pemutar.Dispose();
+            _pemutar = null;
+        }
+
+        _sesi.Animasi.Mulai();
+        _sedangMain = true;
+        PerbaruiTombolPutar();
+        PerbaruiTampilan();
+        Jadwalkan();
+    }
+
+    private void SaatVideoGagal(object? pengirim, string pesan)
+    {
+        MessageBox.Show(this,
+            $"Video tidak bisa diputar ({pesan}). Aplikasi beralih ke animasi bawaan.",
+            "Video bermasalah", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        AktifkanModeAnimasi();
+    }
+
+    /// <summary>
+    /// Pemantauan posisi video: bila sudah melewati waktu kuis mini yang belum dijawab,
+    /// video dijeda dan checkpoint dimunculkan (memakai alur penilaian yang sama).
+    /// </summary>
+    private void SaatPosisiBerubah(object? pengirim, double detik)
+    {
+        if (_selesai)
+            return;
+
+        if (_checkpointAktif is null)
+        {
+            var checkpoint = CariCheckpointVideo(detik);
+            if (checkpoint is not null)
+            {
+                _sudahDipicu.Add(checkpoint);
+                _pemutar?.Jeda();
+                _sedangMain = false;
+                PerbaruiTombolPutar();
+                _sesi.Animasi.AktifkanCheckpoint(checkpoint);
+            }
+        }
+
+        PerbaruiTampilanVideo(detik);
+    }
+
+    private Checkpoint? CariCheckpointVideo(double detik)
+    {
+        foreach (var checkpoint in _level.Animasi.DaftarCheckpoint)
+        {
+            if (checkpoint.SudahDijawab || _sudahDipicu.Contains(checkpoint))
+                continue;
+
+            if (checkpoint.DetikMuncul is double muncul && detik >= muncul)
+                return checkpoint;
+        }
+
+        return null;
+    }
+
+    private void PerbaruiTampilanVideo(double detik)
+    {
+        double total = _pemutar?.Durasi ?? 0;
+        if (total <= 0)
+            return;
+
+        _garisWaktu.Progres = detik / total;
+        _garisWaktu.Penanda.Clear();
+        foreach (var checkpoint in _level.Animasi.DaftarCheckpoint)
+        {
+            if (checkpoint.DetikMuncul is not double muncul)
+                continue;
+
+            _garisWaktu.Penanda.Add((muncul / total, checkpoint.SudahDijawab));
+        }
+
+        _garisWaktu.Invalidate();
+        _lblWaktu.Text = $"{Waktu(detik)} / {Waktu(total)}";
+
+        var frame = FrameUntukDetik(detik);
+        if (frame is not null)
+        {
+            _panggung.JudulFrame = frame.Judul;
+            _panggung.Narasi = frame.Narasi;
+            _panggung.Invalidate();
+        }
+    }
+
+    /// <summary>Frame animasi yang paling relevan untuk waktu video saat ini (untuk teks di balik kuis).</summary>
+    private Frame? FrameUntukDetik(double detik)
+    {
+        var frames = _level.Animasi.DaftarFrame;
+        int indeks = 0;
+
+        foreach (var checkpoint in _level.Animasi.DaftarCheckpoint)
+        {
+            if (checkpoint.DetikMuncul is double muncul && detik >= muncul)
+                indeks = checkpoint.IndeksFrame;
+        }
+
+        return indeks < frames.Count ? frames[indeks] : null;
+    }
+
     // ---------------------------------------------------------------- Pemutaran
 
     private void AlihkanPutar()
     {
         if (_checkpointAktif is not null)
             return;
+
+        if (_modeVideo && _pemutar is not null)
+        {
+            _pemutar.Alihkan();
+            _sedangMain = _pemutar.SedangMemutar;
+            PerbaruiTombolPutar();
+            return;
+        }
 
         _sedangMain = !_sedangMain;
 
@@ -176,7 +355,7 @@ public class FormAnimasi : FormLayar
 
     private void Jadwalkan()
     {
-        if (_selesai || _checkpointAktif is not null || !_sedangMain)
+        if (_selesai || _modeVideo || _checkpointAktif is not null || !_sedangMain)
             return;
 
         var frames = _sesi.Animasi.DaftarFrame;
@@ -194,7 +373,7 @@ public class FormAnimasi : FormLayar
 
     private void Maju()
     {
-        if (_selesai || _checkpointAktif is not null)
+        if (_selesai || _modeVideo || _checkpointAktif is not null)
             return;
 
         if (_sesi.Animasi.Selesai)
@@ -279,10 +458,18 @@ public class FormAnimasi : FormLayar
         _miniTotal++;
         PerbaruiCounter();
 
+        // Sembunyikan permukaan video supaya pop-up kuis (kontrol WinForms) tampil di atasnya.
+        if (_pemutar is not null)
+            _pemutar.Visible = false;
+
         BangunPopup(checkpoint.Pertanyaan);
         _panggung.Scrim = true;
         _panggung.Invalidate();
-        PerbaruiTampilan();
+
+        if (_modeVideo)
+            PerbaruiTampilanVideo(_pemutar?.Posisi ?? 0);
+        else
+            PerbaruiTampilan();
     }
 
     private void BangunPopup(Pertanyaan pertanyaan)
@@ -543,6 +730,16 @@ public class FormAnimasi : FormLayar
         _panggung.Scrim = false;
         _panggung.Invalidate();
 
+        if (_modeVideo && _pemutar is not null)
+        {
+            _pemutar.Visible = true;
+            _pemutar.Putar();
+            _sedangMain = true;
+            PerbaruiTombolPutar();
+            PerbaruiTampilanVideo(_pemutar.Posisi);
+            return;
+        }
+
         PerbaruiTampilan();
         Jadwalkan();
     }
@@ -611,6 +808,9 @@ public class FormAnimasi : FormLayar
 
             _sesi.Animasi.CheckpointTercapai -= SaatCheckpointTercapai;
             _sesi.Dispose();
+
+            _pemutar?.Dispose();
+            _pemutar = null;
         }
 
         base.Dispose(disposing);
