@@ -45,8 +45,9 @@ public static class DemoKonten
         ususBesar.TambahBagian("Rektum");
 
         var hati = new OrganPencernaan("Hati", "Rongga perut kanan atas", "Menghasilkan empedu untuk membantu pencernaan lemak", "Images/hati.png");
-        hati.TambahBagian("Empedu");
-        hati.TambahBagian("Detoksifikasi");
+        hati.TambahBagian("Lobus kanan");
+        hati.TambahBagian("Lobus kiri");
+        hati.TambahBagian("Kantung empedu");
 
         var pankreas = new OrganPencernaan("Pankreas", "Rongga perut, di belakang lambung", "Menghasilkan enzim pencernaan dan hormon insulin", "Images/pankreas.png");
         pankreas.TambahBagian("Enzim pencernaan");
