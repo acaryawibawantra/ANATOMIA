@@ -135,10 +135,23 @@ public class Animasi
         if (string.IsNullOrWhiteSpace(jawaban))
             throw new JawabanTidakValidException("Jawaban tidak boleh kosong.", jawaban);
 
-        bool benar = _aktif.Pertanyaan.PeriksaJawaban(jawaban);
-        _aktif.TandaiDijawab();
-        _aktif = null;
-        return benar;
+        try
+        {
+            bool benar = _aktif.Pertanyaan.PeriksaJawaban(jawaban);
+            _aktif.TandaiDijawab();
+            return benar;
+        }
+        catch (ArgumentException ex)
+        {
+            // Subkelas Pertanyaan boleh melempar ArgumentException untuk format jawaban yang
+            // tidak dikenal; di lapisan animasi kesalahan itu dibungkus menjadi exception domain.
+            throw new JawabanTidakValidException("Jawaban tidak dapat diperiksa.", jawaban, ex);
+        }
+        finally
+        {
+            // Checkpoint aktif selalu dilepas agar animasi tidak macet, termasuk saat terjadi kesalahan.
+            _aktif = null;
+        }
     }
 
     private Checkpoint? CariCheckpointBelumDijawab(int indeksFrame)
