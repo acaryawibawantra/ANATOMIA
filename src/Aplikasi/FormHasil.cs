@@ -91,18 +91,18 @@ public class FormHasil : FormLayar
 
         var lblSkor = new Label
         {
-            Text = $"Skor {_hasil.Skor} dari 100",
-            Font = Tema.JudulTebal(40),
+            Text = $"Skor level {_hasil.SkorLevel} dari 100",
+            Font = Tema.JudulTebal(34),
             ForeColor = Tema.TeksUtama,
             BackColor = Color.White,
             Location = new Point(220, 22),
-            Size = new Size(470, 52),
+            Size = new Size(480, 52),
             TextAlign = ContentAlignment.MiddleLeft,
         };
 
         var lblRinci = new Label
         {
-            Text = $"{_hasil.JumlahBenar} dari {_hasil.JumlahSoal} soal benar · kuis mini {_hasil.JumlahBenarKuisMini} dari {_hasil.JumlahKuisMini} benar",
+            Text = $"Kuis final {_hasil.JumlahBenar}/{_hasil.JumlahSoal} benar · kuis mini {_hasil.JumlahBenarKuisMini}/{_hasil.JumlahKuisMini} benar",
             Font = Tema.Isi(19),
             ForeColor = Tema.TeksSekunder,
             BackColor = Color.White,

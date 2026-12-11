@@ -98,16 +98,22 @@ public class FormUtama : FormLayar
     {
         int total = _konteks.Katalog.Count;
         int selesai = 0;
+        int skorTotal = 0;
 
         foreach (var level in _konteks.Katalog)
         {
-            if (_konteks.Progres.MuatSkorKuisFinal(level.NomorLevel) >= 0)
+            int skorLevel = _konteks.Progres.HitungSkorLevel(level.NomorLevel);
+            if (skorLevel >= 0)
+            {
                 selesai++;
+                skorTotal += skorLevel;
+            }
         }
 
         _ringkasan.LevelTotal = total;
         _ringkasan.LevelSelesai = selesai;
-        _ringkasan.SkorTotal = _konteks.Skor.Skor;
+        _ringkasan.SkorTotal = skorTotal;
+        _ringkasan.SkorMaks = total * 100;
     }
 
     private void BangunFooter()
@@ -142,14 +148,14 @@ public class FormUtama : FormLayar
         foreach (var (level, kartu) in _kartu)
         {
             bool videoSelesai = _konteks.Progres.VideoSelesai(level.NomorLevel);
-            int skorFinal = _konteks.Progres.MuatSkorKuisFinal(level.NomorLevel);
+            int skorLevel = _konteks.Progres.HitungSkorLevel(level.NomorLevel);
 
-            if (skorFinal >= 0)
+            if (skorLevel >= 0)
             {
                 kartu.ChipTeks = "SELESAI";
-                kartu.TeksProgres = $"Video ✓ · Kuis final {skorFinal}/100";
+                kartu.TeksProgres = $"Video ✓ · Skor {skorLevel}/100";
                 kartu.Rasio = 1;
-                kartu.BintangTerisi = Bintang(skorFinal);
+                kartu.BintangTerisi = Bintang(skorLevel);
                 kartu.TeksCta = "Buka materi";
             }
             else if (videoSelesai)
@@ -202,6 +208,7 @@ public class FormUtama : FormLayar
     private sealed class RingkasanProgres : KontrolDasar
     {
         private int _skorTotal;
+        private int _skorMaks = 100;
         private int _levelSelesai;
         private int _levelTotal = 1;
 
@@ -209,6 +216,12 @@ public class FormUtama : FormLayar
         {
             get => _skorTotal;
             set { _skorTotal = value; Invalidate(); }
+        }
+
+        public int SkorMaks
+        {
+            get => _skorMaks;
+            set { _skorMaks = Math.Max(1, value); Invalidate(); }
         }
 
         public int LevelSelesai
@@ -250,7 +263,7 @@ public class FormUtama : FormLayar
                 Tema.GambarBulat(g, new Rectangle(xBar, yBar, isiW, hBar), hBar / 2, Tema.Primer);
 
             // Kanan: statistik.
-            GambarStat(g, "Skor total", SkorTotal.ToString(), Width - 386);
+            GambarStat(g, "Skor total", $"{SkorTotal}/{SkorMaks}", Width - 386);
             GambarStat(g, "Level selesai", $"{LevelSelesai}/{LevelTotal}", Width - 196);
         }
 

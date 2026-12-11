@@ -81,8 +81,20 @@ public sealed class HasilEvaluasi
     /// <summary>Skor kuis final dalam skala 0–100.</summary>
     public int Skor => JumlahSoal == 0 ? 0 : (int)Math.Round(100.0 * JumlahBenar / JumlahSoal);
 
-    /// <summary>Bintang 0–3 berdasarkan skor (≥90 → 3, ≥70 → 2, ≥50 → 1).</summary>
-    public int Bintang => Skor >= 90 ? 3 : Skor >= 70 ? 2 : Skor >= 50 ? 1 : 0;
+    /// <summary>Jumlah seluruh soal level ini (kuis final + kuis mini).</summary>
+    public int TotalSoal => JumlahSoal + JumlahKuisMini;
+
+    /// <summary>Jumlah seluruh jawaban benar level ini (kuis final + kuis mini).</summary>
+    public int TotalBenar => JumlahBenar + JumlahBenarKuisMini;
+
+    /// <summary>
+    /// Skor terintegrasi level ini dalam skala 0–100: tiap soal dinilai setara, baik kuis mini
+    /// maupun kuis final. Inilah skor resmi satu level (ikut menentukan skor total, maks 300).
+    /// </summary>
+    public int SkorLevel => TotalSoal == 0 ? 0 : (int)Math.Round(100.0 * TotalBenar / TotalSoal);
+
+    /// <summary>Bintang 0–3 berdasarkan skor level (≥90 → 3, ≥70 → 2, ≥50 → 1).</summary>
+    public int Bintang => SkorLevel >= 90 ? 3 : SkorLevel >= 70 ? 2 : SkorLevel >= 50 ? 1 : 0;
 
     public string PesanSemangat => Bintang switch
     {

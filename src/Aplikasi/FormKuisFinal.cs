@@ -379,7 +379,7 @@ public class FormKuisFinal : FormLayar
         var (benarMini, totalMini) = _konteks.Progres.MuatKuisMini(_level.NomorLevel);
         var hasil = new HasilEvaluasi(_level.NomorLevel, _level.Judul, rekap, benarMini, totalMini);
 
-        _konteks.Progres.SimpanSkorKuisFinal(_level.NomorLevel, hasil.Skor);
+        _konteks.Progres.SimpanKuisFinal(_level.NomorLevel, hasil.JumlahBenar, hasil.JumlahSoal);
 
         using var formHasil = new FormHasil(_konteks, _level, hasil);
         var pilihan = formHasil.ShowDialog(this);

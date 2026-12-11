@@ -320,9 +320,9 @@ public class FormVisualisasiAnatomi : FormLayar
     private void PerbaruiAlur()
     {
         bool videoSelesai = _konteks.Progres.VideoSelesai(_level.NomorLevel);
-        int skorFinal = _konteks.Progres.MuatSkorKuisFinal(_level.NomorLevel);
+        int skorLevel = _konteks.Progres.HitungSkorLevel(_level.NomorLevel);
 
-        _btnUlangAwal.Visible = skorFinal >= 0;
+        _btnUlangAwal.Visible = skorLevel >= 0;
 
         if (!videoSelesai)
         {
@@ -332,7 +332,7 @@ public class FormVisualisasiAnatomi : FormLayar
             _btnCta.Gaya = GayaTombol.Primer;
             _btnCta.IkonJenis = JenisIkon.Play;
         }
-        else if (skorFinal < 0)
+        else if (skorLevel < 0)
         {
             _langkahVideo.Keadaan = KeadaanLangkah.Selesai;
             _langkahKuis.Keadaan = KeadaanLangkah.Sekarang;
@@ -344,7 +344,7 @@ public class FormVisualisasiAnatomi : FormLayar
         {
             _langkahVideo.Keadaan = KeadaanLangkah.Selesai;
             _langkahKuis.Keadaan = KeadaanLangkah.Selesai;
-            _btnCta.Text = $"Ulangi kuis final · skor {skorFinal}";
+            _btnCta.Text = $"Ulangi kuis final · skor level {skorLevel}";
             _btnCta.Gaya = GayaTombol.Sekunder;
             _btnCta.IkonJenis = JenisIkon.Ulang;
         }
