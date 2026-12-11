@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Logika.Services;
 
 /// <summary>Menyimpan dan memuat progres (skor, level) lewat IPenyimpanan.</summary>
@@ -9,6 +11,7 @@ public class ManagerProgres
     private const string KunciKuisFinal = "progres.kuisfinal";
     private const string KunciMiniBenar = "progres.minibenar";
     private const string KunciMiniTotal = "progres.minitotal";
+    private const string KunciPosisi = "progres.posisi";
 
     private readonly IPenyimpanan _penyimpanan;
 
@@ -56,6 +59,30 @@ public class ManagerProgres
     public bool VideoSelesai(int level)
     {
         return _penyimpanan.Muat($"{KunciVideo}.{level}") == "1";
+    }
+
+    /// <summary>Menyimpan posisi waktu pemutaran video terakhir (detik) level ini.</summary>
+    public void SimpanPosisiVideo(int level, double detik)
+    {
+        if (level < 1)
+            throw new ArgumentOutOfRangeException(nameof(level), "Level minimal 1.");
+
+        _penyimpanan.Simpan(
+            $"{KunciPosisi}.{level}",
+            Math.Max(0, detik).ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Posisi waktu pemutaran video terakhir (detik) level ini, atau 0 bila belum ada.</summary>
+    public double MuatPosisiVideo(int level)
+    {
+        if (level < 1)
+            throw new ArgumentOutOfRangeException(nameof(level), "Level minimal 1.");
+
+        return double.TryParse(
+            _penyimpanan.Muat($"{KunciPosisi}.{level}"),
+            NumberStyles.Float, CultureInfo.InvariantCulture, out var detik)
+            ? detik
+            : 0;
     }
 
     /// <summary>Menyimpan skor kuis final sebuah level.</summary>

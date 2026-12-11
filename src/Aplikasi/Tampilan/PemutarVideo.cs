@@ -22,6 +22,8 @@ public sealed class PemutarVideo : UserControl
     private bool _adaIsi;
     private bool _sedangMemutar;
     private bool _dibuang;
+    private int _volume = 100;
+    private bool _bisu;
 
     public PemutarVideo()
     {
@@ -65,6 +67,44 @@ public sealed class PemutarVideo : UserControl
     /// <summary>Apakah video sedang berjalan.</summary>
     public bool SedangMemutar => _sedangMemutar;
 
+    /// <summary>Volume audio 0–100.</summary>
+    public int Volume
+    {
+        get => _volume;
+        set => AturVolume(value);
+    }
+
+    /// <summary>Apakah audio sedang dalam keadaan bisu.</summary>
+    public bool Bisu => _bisu;
+
+    /// <summary>Mengubah volume audio (0–100). Nilai 0 otomatis dianggap bisu.</summary>
+    public void AturVolume(int nilai)
+    {
+        _volume = Math.Clamp(nilai, 0, 100);
+        _bisu = _volume == 0;
+
+        if (_pemain is not null)
+            _pemain.Volume = _volume;
+    }
+
+    /// <summary>Menyalakan/mematikan bisu. Mengembalikan true bila kini dalam keadaan bisu.</summary>
+    public bool AlihkanBisu()
+    {
+        _bisu = !_bisu;
+
+        if (_pemain is not null)
+        {
+            _pemain.Mute = _bisu;
+            if (!_bisu && _volume == 0)
+            {
+                _volume = 100;
+                _pemain.Volume = _volume;
+            }
+        }
+
+        return _bisu;
+    }
+
     /// <summary>Memuat berkas video dari jalur absolut dan mulai memutarnya. Mengembalikan false bila gagal.</summary>
     public bool Muat(string jalur)
     {
@@ -82,6 +122,8 @@ public sealed class PemutarVideo : UserControl
             _pemain = new MediaPlayer(_libVlc);
             _pemain.EnableMouseInput = false;
             _pemain.EnableKeyInput = false;
+            _pemain.Volume = _volume;
+            _pemain.Mute = _bisu;
             _pemain.LengthChanged += (_, e) => UiAman(() => SaatPanjangDiketahui(e.Length));
             _pemain.EndReached += (_, _) => UiAman(SaatSelesai);
             _pemain.EncounteredError += (_, _) => UiAman(() =>
