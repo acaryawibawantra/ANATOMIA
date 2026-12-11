@@ -33,6 +33,7 @@ public class FormAnimasi : FormLayar
     private readonly Color _warnaLatar;
     private readonly SesiBelajar _sesi;
     private readonly System.Windows.Forms.Timer _timer = new();
+    private readonly System.Windows.Forms.Timer _tungguVideo = new() { Interval = 6000 };
 
     private readonly PanggungVideo _panggung = new();
     private readonly Tombol _btnPutar = new();
@@ -75,6 +76,7 @@ public class FormAnimasi : FormLayar
 
         _sesi.Animasi.CheckpointTercapai += SaatCheckpointTercapai;
         _timer.Tick += (_, _) => { _timer.Stop(); Maju(); };
+        _tungguVideo.Tick += (_, _) => SaatTungguVideoHabis();
 
         _sesi.Animasi.Mulai();
 
@@ -197,7 +199,8 @@ public class FormAnimasi : FormLayar
         _pemutar.VideoSelesai += (_, _) => SelesaikanVideo();
         _pemutar.Gagal += SaatVideoGagal;
 
-        // Jendela asli pemutar tidak diletakkan di dalam PanggungVideo yang menggambar sendiri.
+        // Pemutar ditempel langsung ke form (bukan ke PanggungVideo yang menggambar sendiri),
+        // supaya permukaan native LibVLC tidak tertimpa oleh gambar kustom WinForms.
         Controls.Add(_pemutar);
         _pemutar.BringToFront();
     }
@@ -213,7 +216,24 @@ public class FormAnimasi : FormLayar
                     "Video bermasalah", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
             AktifkanModeAnimasi();
+            return;
         }
+
+        // Berjaga-jaga: bila video tak kunjung terbuka, kembali ke animasi bawaan.
+        _tungguVideo.Start();
+    }
+
+    private void SaatTungguVideoHabis()
+    {
+        _tungguVideo.Stop();
+
+        if (_pemutar is null || _pemutar.Siap)
+            return;
+
+        MessageBox.Show(this,
+            "Video tidak bisa dibuka pada perangkat ini. Aplikasi beralih ke animasi bawaan.",
+            "Video bermasalah", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        AktifkanModeAnimasi();
     }
 
     private void MulaiVideo()
@@ -221,6 +241,7 @@ public class FormAnimasi : FormLayar
         if (_pemutar is null)
             return;
 
+        _tungguVideo.Stop();
         _pemutar.Putar();
         _sedangMain = true;
         PerbaruiTombolPutar();
@@ -230,6 +251,7 @@ public class FormAnimasi : FormLayar
     /// <summary>Kembali ke animasi bawaan (mis. video level ini belum tersedia/gagal dibuka).</summary>
     private void AktifkanModeAnimasi()
     {
+        _tungguVideo.Stop();
         _modeVideo = false;
 
         if (_pemutar is not null)
@@ -813,6 +835,8 @@ public class FormAnimasi : FormLayar
         {
             _timer.Stop();
             _timer.Dispose();
+            _tungguVideo.Stop();
+            _tungguVideo.Dispose();
 
             _sesi.Animasi.CheckpointTercapai -= SaatCheckpointTercapai;
             _sesi.Dispose();
