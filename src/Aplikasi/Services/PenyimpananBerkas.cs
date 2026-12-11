@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Logika;
 
@@ -26,8 +27,15 @@ public class PenyimpananBerkas : IPenyimpanan
     public void Simpan(string kunci, string nilai)
     {
         _data[kunci] = nilai;
-        try { File.WriteAllText(_jalur, JsonSerializer.Serialize(_data)); }
-        catch (IOException) { /* tidak tersimpan; aplikasi tetap berjalan */ }
+        try
+        {
+            File.WriteAllText(_jalur, JsonSerializer.Serialize(_data));
+        }
+        catch (IOException ex)
+        {
+            // Progres tidak tersimpan, tetapi aplikasi tetap berjalan dan pengguna diberi tahu lewat log.
+            Debug.WriteLine($"Progres tidak dapat disimpan ke {_jalur}: {ex.Message}");
+        }
     }
 
     private Dictionary<string, string> Baca()
@@ -37,7 +45,12 @@ public class PenyimpananBerkas : IPenyimpanan
             if (File.Exists(_jalur))
                 return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_jalur)) ?? new();
         }
-        catch (Exception e) when (e is IOException or JsonException) { /* berkas rusak: mulai kosong */ }
+        catch (Exception e) when (e is IOException or JsonException)
+        {
+            // Berkas rusak atau tidak terbaca: mulai dari progres kosong, bukan menghentikan aplikasi.
+            Debug.WriteLine($"Berkas progres rusak ({_jalur}): {e.Message}");
+        }
+
         return new();
     }
 }

@@ -31,6 +31,13 @@ public class JawabanTidakValidException : Exception
     {
     }
 
+    /// <summary>Membuat exception sekaligus menyimpan jawaban bermasalah dan penyebabnya.</summary>
+    public JawabanTidakValidException(string pesan, string? jawaban, Exception penyebab)
+        : base(pesan, penyebab)
+    {
+        Jawaban = jawaban;
+    }
+
     /// <summary>Jawaban yang dianggap tidak valid, bila ada.</summary>
     public string? Jawaban { get; }
 }

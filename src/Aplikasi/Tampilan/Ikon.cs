@@ -20,6 +20,8 @@ public enum JenisIkon
     Simpan,
     Plus,
     Minus,
+    Suara,
+    Bisu,
 }
 
 /// <summary>Menggambar ikon garis (stroke) sederhana memakai GDI+ agar tidak butuh berkas gambar.</summary>
@@ -166,6 +168,30 @@ public static class Ikon
             case JenisIkon.Minus:
                 g.DrawLine(pena, P(4, 12), P(20, 12));
                 break;
+
+            case JenisIkon.Suara:
+            {
+                using var jalur = new GraphicsPath();
+                jalur.AddLines(new[] { P(4, 9), P(8, 9), P(13, 4), P(13, 20), P(8, 15), P(4, 15) });
+                jalur.CloseFigure();
+                using (var kuas = new SolidBrush(warna))
+                    g.FillPath(kuas, jalur);
+                g.DrawArc(pena, P(13, 7).X, P(13, 7).Y, 8 * s, 10 * s, -55, 110);
+                g.DrawArc(pena, P(13, 3).X, P(13, 3).Y, 13 * s, 18 * s, -55, 110);
+                break;
+            }
+
+            case JenisIkon.Bisu:
+            {
+                using var jalur = new GraphicsPath();
+                jalur.AddLines(new[] { P(4, 9), P(8, 9), P(13, 4), P(13, 20), P(8, 15), P(4, 15) });
+                jalur.CloseFigure();
+                using (var kuas = new SolidBrush(warna))
+                    g.FillPath(kuas, jalur);
+                g.DrawLine(pena, P(16, 9), P(22, 15));
+                g.DrawLine(pena, P(22, 9), P(16, 15));
+                break;
+            }
         }
 
         g.SmoothingMode = modeLama;
