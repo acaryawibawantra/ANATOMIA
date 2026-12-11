@@ -50,13 +50,9 @@ public class FormAnimasi : FormLayar
     private readonly string? _jalurVideo;
     private PemutarVideo? _pemutar;
     private bool _modeVideo;
-    private double _posisiLanjut;
-    private bool _tawarkanLanjut;
-    private double _posisiTersimpan;
 
     private Kartu? _popup;
     private Kartu? _panelSelesai;
-    private Kartu? _tawaranLanjut;
     private Label? _catatan;
     private TextBox? _kotakIsian;
     private Pertanyaan? _pertanyaanAktif;
@@ -77,20 +73,8 @@ public class FormAnimasi : FormLayar
         _jalurVideo = CariJalurVideo(level);
         _modeVideo = _jalurVideo is not null;
 
-        // Siapkan tawaran "lanjutkan dari posisi terakhir" bila pernah berhenti di tengah video.
-        if (_modeVideo && !konteks.Progres.VideoSelesai(level.NomorLevel))
-        {
-            double tersimpan = konteks.Progres.MuatPosisiVideo(level.NomorLevel);
-            if (tersimpan >= 10)
-            {
-                _posisiLanjut = tersimpan;
-                _posisiTersimpan = tersimpan;
-                _tawarkanLanjut = true;
-            }
-        }
-
         Text = $"ANATOMIA — Video {_level.JudulSingkat}";
-        KeyPreview = true; // agar shortcut pemutar (Spasi/←/→/R) diterima form lebih dulu
+        KeyPreview = true; // agar shortcut pemutar (Spasi/R/volume) diterima form lebih dulu
 
         BangunHeader();
         BangunPanggung();
@@ -193,8 +177,8 @@ public class FormAnimasi : FormLayar
         _garisWaktu.Location = new Point(200, VideoTinggi + 16);
         _garisWaktu.Size = new Size(926, 32);
         _garisWaktu.WarnaSekitar = Tema.Header;
-        // Klik pada garis waktu untuk melompat ke detik tertentu (seek).
-        _garisWaktu.MouseClick += (_, e) => LompatKeFraksi(e.X / (double)Math.Max(1, _garisWaktu.Width));
+        // Garis waktu hanya untuk menampilkan progres: video sengaja tidak bisa dilompati
+        // agar pop-up kuis mini selalu muncul di checkpoint yang sudah ditentukan.
 
         // Tombol suara: menyalakan/mematikan bisu (hanya aktif saat mode video).
         _btnSuara.Location = new Point(1142, VideoTinggi + 8);
@@ -293,7 +277,7 @@ public class FormAnimasi : FormLayar
     /// </summary>
     private void UlangiVideo()
     {
-        if (_checkpointAktif is not null || _tawaranLanjut is not null)
+        if (_checkpointAktif is not null)
             return;
 
         _panelSelesai?.Dispose();
@@ -317,24 +301,6 @@ public class FormAnimasi : FormLayar
         PerbaruiTombolPutar();
         PerbaruiTampilan();
         Jadwalkan();
-    }
-
-    /// <summary>Melompat ke posisi waktu tertentu pada garis waktu (fraksi 0–1).</summary>
-    private void LompatKeFraksi(double fraksi)
-    {
-        if (_checkpointAktif is not null || _tawaranLanjut is not null || !_modeVideo || _pemutar is null || _pemutar.Durasi <= 0)
-            return;
-
-        _pemutar.AturPosisi(Math.Clamp(fraksi, 0, 1) * _pemutar.Durasi);
-    }
-
-    /// <summary>Menggeser posisi video sebesar beberapa detik (relatif dari posisi sekarang).</summary>
-    private void LompatDetik(double detik)
-    {
-        if (_checkpointAktif is not null || _tawaranLanjut is not null || !_modeVideo || _pemutar is null || _pemutar.Durasi <= 0)
-            return;
-
-        _pemutar.AturPosisi(Math.Clamp(_pemutar.Posisi + detik, 0, _pemutar.Durasi));
     }
 
     /// <summary>Menyalakan/mematikan bisu audio.</summary>
@@ -363,24 +329,18 @@ public class FormAnimasi : FormLayar
         _btnSuara.Invalidate();
     }
 
-    /// <summary>Shortcut pemutar video: Spasi = putar/jeda, ←/→ = ±5 detik, R = ulangi, ↑/↓ = volume.</summary>
+    /// <summary>Shortcut pemutar video: Spasi = putar/jeda, R = ulangi dari awal, ↑/↓ = volume.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
 
-        if (_checkpointAktif is not null || _tawaranLanjut is not null || !_modeVideo || _pemutar is null)
+        if (_checkpointAktif is not null || !_modeVideo || _pemutar is null)
             return;
 
         switch (e.KeyCode)
         {
             case Keys.Space:
                 AlihkanPutar();
-                break;
-            case Keys.Left:
-                LompatDetik(-5);
-                break;
-            case Keys.Right:
-                LompatDetik(5);
                 break;
             case Keys.R:
                 UlangiVideo();
@@ -409,109 +369,6 @@ public class FormAnimasi : FormLayar
         _sedangMain = true;
         PerbaruiTombolPutar();
         PerbaruiTampilanVideo(_pemutar.Posisi);
-
-        if (_tawarkanLanjut)
-        {
-            _tawarkanLanjut = false;
-            TawarkanLanjutkan();
-        }
-    }
-
-    /// <summary>Menawarkan melanjutkan video dari posisi terakhir yang tersimpan.</summary>
-    private void TawarkanLanjutkan()
-    {
-        if (_pemutar is null || _posisiLanjut <= 0 || _tawaranLanjut is not null)
-            return;
-
-        _pemutar.Jeda();
-        _sedangMain = false;
-        PerbaruiTombolPutar();
-        _panggung.Scrim = true;
-        _panggung.Invalidate();
-
-        const int lebar = 560;
-        const int tinggi = 236;
-        var kartu = new Kartu
-        {
-            Location = new Point((PanggungLebar - lebar) / 2, (VideoTinggi - tinggi) / 2),
-            Size = new Size(lebar, tinggi),
-            WarnaIsi = Color.White,
-            WarnaGaris = null,
-            Radius = Tema.RadiusKartu,
-            WarnaSekitar = Campur(_warnaLatar, Tema.TeksUtama, 0.5),
-        };
-
-        var judul = new Label
-        {
-            Text = "Lanjutkan menonton?",
-            Font = Tema.Judul(26),
-            ForeColor = Tema.TeksUtama,
-            BackColor = Color.White,
-            Location = new Point(24, 24),
-            Size = new Size(lebar - 48, 40),
-            TextAlign = ContentAlignment.MiddleCenter,
-        };
-
-        var sub = new Label
-        {
-            Text = $"Kamu terakhir berhenti di {Waktu(_posisiLanjut)}. Mau lanjut dari sana?",
-            Font = Tema.Isi(16),
-            ForeColor = Tema.TeksSekunder,
-            BackColor = Color.White,
-            Location = new Point(24, 68),
-            Size = new Size(lebar - 48, 48),
-            TextAlign = ContentAlignment.TopCenter,
-        };
-
-        var btnLanjut = new Tombol
-        {
-            Location = new Point(24, tinggi - 76),
-            Size = new Size((lebar - 60) / 2, 52),
-            Text = $"Lanjut di {Waktu(_posisiLanjut)}",
-            Gaya = GayaTombol.Primer,
-            IkonJenis = JenisIkon.Play,
-            WarnaSekitar = Color.White,
-        };
-        btnLanjut.Click += (_, _) => SelesaikanTawaranLanjut(true);
-
-        var btnAwal = new Tombol
-        {
-            Location = new Point(24 + (lebar - 60) / 2 + 12, tinggi - 76),
-            Size = new Size((lebar - 60) / 2, 52),
-            Text = "Mulai dari awal",
-            Gaya = GayaTombol.Terang,
-            IkonJenis = JenisIkon.Ulang,
-            WarnaSekitar = Color.White,
-        };
-        btnAwal.Click += (_, _) => SelesaikanTawaranLanjut(false);
-
-        kartu.Controls.Add(judul);
-        kartu.Controls.Add(sub);
-        kartu.Controls.Add(btnLanjut);
-        kartu.Controls.Add(btnAwal);
-
-        _tawaranLanjut = kartu;
-        _panggung.Controls.Add(kartu);
-        kartu.BringToFront();
-    }
-
-    /// <summary>Menutup tawaran lanjut dan memulai video dari posisi terakhir atau dari awal.</summary>
-    private void SelesaikanTawaranLanjut(bool lanjut)
-    {
-        _tawaranLanjut?.Dispose();
-        _tawaranLanjut = null;
-        _panggung.Scrim = false;
-        _panggung.Invalidate();
-
-        if (_pemutar is null)
-            return;
-
-        double tujuan = lanjut ? Math.Min(_posisiLanjut, _pemutar.Durasi) : 0;
-        _pemutar.AturPosisi(tujuan);
-        _pemutar.Putar();
-        _sedangMain = true;
-        PerbaruiTombolPutar();
-        PerbaruiTampilanVideo(tujuan);
     }
 
     /// <summary>Kembali ke animasi bawaan (mis. video level ini belum tersedia/gagal dibuka).</summary>
@@ -552,13 +409,6 @@ public class FormAnimasi : FormLayar
     {
         if (_selesai)
             return;
-
-        // Simpan posisi terakhir (diborong tiap ~2 detik agar tidak terlalu sering menulis).
-        if (Math.Abs(detik - _posisiTersimpan) >= 2)
-        {
-            _posisiTersimpan = detik;
-            _konteks.Progres.SimpanPosisiVideo(_level.NomorLevel, detik);
-        }
 
         if (_checkpointAktif is null)
         {
@@ -637,7 +487,7 @@ public class FormAnimasi : FormLayar
 
     private void AlihkanPutar()
     {
-        if (_checkpointAktif is not null || _tawaranLanjut is not null)
+        if (_checkpointAktif is not null)
             return;
 
         if (_modeVideo && _pemutar is not null)
@@ -1111,7 +961,6 @@ public class FormAnimasi : FormLayar
 
         _konteks.Progres.SimpanVideoSelesai(_level.NomorLevel);
         _konteks.Progres.SimpanKuisMini(_level.NomorLevel, _miniBenar, _miniTotal);
-        _konteks.Progres.SimpanPosisiVideo(_level.NomorLevel, 0);
 
         if (_pemutar is not null)
         {
@@ -1233,10 +1082,6 @@ public class FormAnimasi : FormLayar
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        // Simpan posisi terakhir saat pengguna keluar di tengah video.
-        if (!_selesai && _modeVideo && _pemutar is not null)
-            _konteks.Progres.SimpanPosisiVideo(_level.NomorLevel, _pemutar.Posisi);
-
         base.OnFormClosing(e);
     }
 
