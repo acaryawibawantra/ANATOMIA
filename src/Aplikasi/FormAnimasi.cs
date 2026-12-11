@@ -37,6 +37,7 @@ public class FormAnimasi : FormLayar
 
     private readonly PanggungVideo _panggung = new();
     private readonly Tombol _btnPutar = new();
+    private readonly Tombol _btnUlang = new();
     private readonly Label _lblWaktu = new();
     private readonly GarisWaktu _garisWaktu = new();
     private readonly Chip _chipCounter = new();
@@ -50,6 +51,7 @@ public class FormAnimasi : FormLayar
     private bool _modeVideo;
 
     private Kartu? _popup;
+    private Kartu? _panelSelesai;
     private TextBox? _kotakIsian;
     private Pertanyaan? _pertanyaanAktif;
     private Checkpoint? _checkpointAktif;
@@ -162,18 +164,28 @@ public class FormAnimasi : FormLayar
         _btnPutar.WarnaSekitar = Tema.Header;
         _btnPutar.Click += (_, _) => AlihkanPutar();
 
-        _lblWaktu.Location = new Point(76, VideoTinggi);
+        _btnUlang.Location = new Point(72, VideoTinggi + 8);
+        _btnUlang.Size = new Size(48, 48);
+        _btnUlang.Radius = 24;
+        _btnUlang.Gaya = GayaTombol.Terang;
+        _btnUlang.Text = string.Empty;
+        _btnUlang.IkonJenis = JenisIkon.Ulang;
+        _btnUlang.WarnaSekitar = Tema.Header;
+        _btnUlang.Click += (_, _) => UlangiVideo();
+
+        _lblWaktu.Location = new Point(128, VideoTinggi);
         _lblWaktu.Size = new Size(120, 64);
         _lblWaktu.Font = Tema.Isi(16);
         _lblWaktu.ForeColor = Color.White;
         _lblWaktu.BackColor = Tema.Header;
         _lblWaktu.TextAlign = ContentAlignment.MiddleLeft;
 
-        _garisWaktu.Location = new Point(200, VideoTinggi + 16);
-        _garisWaktu.Size = new Size(1078, 32);
+        _garisWaktu.Location = new Point(256, VideoTinggi + 16);
+        _garisWaktu.Size = new Size(1022, 32);
         _garisWaktu.WarnaSekitar = Tema.Header;
 
         _panggung.Controls.Add(_btnPutar);
+        _panggung.Controls.Add(_btnUlang);
         _panggung.Controls.Add(_lblWaktu);
         _panggung.Controls.Add(_garisWaktu);
         Controls.Add(_panggung);
@@ -669,10 +681,25 @@ public class FormAnimasi : FormLayar
         int y = _ySetelahOpsi;
         Color warnaKotak = benar ? Tema.LatarBenar : Tema.LatarSalah;
 
+        string pesan = benar
+            ? $"Tepat sekali! {_pertanyaanAktif.Penjelasan}"
+            : $"Belum tepat. Jawaban benar: {_pertanyaanAktif.DapatkanJawabanBenar()}. {_pertanyaanAktif.Penjelasan}";
+
+        // Ukur tinggi teks umpan balik agar seluruh keterangan tampil tanpa terpotong.
+        var fontUmpanBalik = Tema.Isi(15);
+        int lebarTeks = PopupIsi - 64;
+        Size ukuranTeks = TextRenderer.MeasureText(
+            pesan,
+            fontUmpanBalik,
+            new Size(lebarTeks - 4, int.MaxValue),
+            TextFormatFlags.WordBreak);
+        int tinggiTeks = ukuranTeks.Height + 4;
+        int tinggiKotak = Math.Max(76, tinggiTeks + 16);
+
         var kotak = new Kartu
         {
             Location = new Point(PopupPad, y),
-            Size = new Size(PopupIsi, 76),
+            Size = new Size(PopupIsi, tinggiKotak),
             WarnaIsi = warnaKotak,
             WarnaGaris = null,
             Radius = Tema.RadiusKecil,
@@ -681,7 +708,7 @@ public class FormAnimasi : FormLayar
 
         var ikon = new KotakIkon
         {
-            Location = new Point(16, 27),
+            Location = new Point(16, (tinggiKotak - 22) / 2),
             Size = new Size(22, 22),
             WarnaIsi = warnaKotak,
             WarnaGaris = null,
@@ -691,25 +718,22 @@ public class FormAnimasi : FormLayar
             WarnaSekitar = warnaKotak,
         };
 
-        string pesan = benar
-            ? $"Tepat sekali! {_pertanyaanAktif.Penjelasan}"
-            : $"Belum tepat. Jawaban benar: {_pertanyaanAktif.DapatkanJawabanBenar()}. {_pertanyaanAktif.Penjelasan}";
-
         var lbl = new Label
         {
             Text = pesan,
-            Font = Tema.Isi(15),
+            Font = fontUmpanBalik,
             ForeColor = Tema.TeksUtama,
             BackColor = warnaKotak,
-            Location = new Point(48, 8),
-            Size = new Size(PopupIsi - 64, 60),
+            AutoSize = false,
+            Location = new Point(48, (tinggiKotak - tinggiTeks) / 2),
+            Size = new Size(lebarTeks, tinggiTeks),
         };
 
         kotak.Controls.Add(ikon);
         kotak.Controls.Add(lbl);
         _popup.Controls.Add(kotak);
 
-        y += 76 + 16;
+        y += tinggiKotak + 16;
 
         var btnLanjut = new Tombol
         {
@@ -808,18 +832,144 @@ public class FormAnimasi : FormLayar
         _konteks.Progres.SimpanVideoSelesai(_level.NomorLevel);
         _konteks.Progres.SimpanKuisMini(_level.NomorLevel, _miniBenar, _miniTotal);
 
+        if (_pemutar is not null)
+        {
+            _pemutar.Jeda();
+            _sedangMain = false;
+            PerbaruiTombolPutar();
+            // Sembunyikan permukaan native supaya panel pilihan tampil di atasnya.
+            _pemutar.Visible = false;
+        }
+        else
+        {
+            PerbaruiTampilan();
+        }
+
+        TampilkanPanelSelesai();
+    }
+
+    /// <summary>
+    /// Panel akhir pemutaran: menawarkan putar ulang atau lanjut ke kuis final
+    /// (menggantikan penutupan otomatis agar pengguna bisa menonton ulang dulu).
+    /// </summary>
+    private void TampilkanPanelSelesai()
+    {
+        _panelSelesai?.Dispose();
+
+        var isi = new List<Control>();
+        int y = PopupPad;
+
+        var chip = new Chip
+        {
+            Location = new Point(PopupPad, y),
+            Size = new Size(400, 28),
+            Text = "VIDEO SELESAI",
+            WarnaIsi = Tema.ChipDipilih,
+            WarnaTeks = Tema.Aksen,
+            WarnaSekitar = Color.White,
+        };
+        isi.Add(chip);
+        y += 28 + 16;
+
+        var judul = new Label
+        {
+            Text = "Materi selesai diputar",
+            Font = Tema.Judul(24),
+            ForeColor = Tema.TeksUtama,
+            BackColor = Color.White,
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 40),
+        };
+        isi.Add(judul);
+        y += 40 + 8;
+
+        var ringkas = new Label
+        {
+            Text = $"Kuis mini benar {_miniBenar} dari {_miniTotal}. " +
+                   "Ulangi video bila masih ada yang belum jelas, atau lanjut ke kuis final.",
+            Font = Tema.Isi(16),
+            ForeColor = Tema.TeksSekunder,
+            BackColor = Color.White,
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 56),
+        };
+        isi.Add(ringkas);
+        y += 56 + 16;
+
+        var btnUlang = new Tombol
+        {
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 48),
+            Text = "Putar ulang video",
+            Gaya = GayaTombol.Sekunder,
+            IkonJenis = JenisIkon.Ulang,
+            WarnaSekitar = Color.White,
+        };
+        btnUlang.Click += (_, _) => UlangiVideo();
+        isi.Add(btnUlang);
+        y += 48 + 8;
+
+        var btnLanjut = new Tombol
+        {
+            Location = new Point(PopupPad, y),
+            Size = new Size(PopupIsi, 48),
+            Text = "Lanjut kuis final",
+            Gaya = GayaTombol.Primer,
+            IkonJenis = JenisIkon.PanahKanan,
+            WarnaSekitar = Color.White,
+        };
+        btnLanjut.Click += (_, _) =>
+        {
+            DialogResult = DialogResult.OK;
+            Close();
+        };
+        isi.Add(btnLanjut);
+        y += 48 + PopupPad;
+
+        _panelSelesai = new Kartu
+        {
+            Size = new Size(PopupLebar, y),
+            Location = new Point(
+                (PanggungLebar - PopupLebar) / 2,
+                Math.Max(8, (VideoTinggi - y) / 2)),
+            WarnaIsi = Color.White,
+            WarnaGaris = null,
+            Radius = Tema.RadiusKartu,
+            WarnaSekitar = Campur(_warnaLatar, Tema.TeksUtama, 0.5),
+        };
+
+        _panelSelesai.Controls.AddRange(isi.ToArray());
+        _panggung.Controls.Add(_panelSelesai);
+        _panelSelesai.BringToFront();
+    }
+
+    /// <summary>Memutar ulang dari awal; checkpoint yang sudah dijawab dilewati agar tak dihitung dobel.</summary>
+    private void UlangiVideo()
+    {
+        if (_checkpointAktif is not null)
+            return;
+
+        _panelSelesai?.Dispose();
+        _panelSelesai = null;
+        _selesai = false;
+
+        if (_modeVideo && _pemutar is not null)
+        {
+            _sudahDipicu.Clear();
+            _pemutar.Visible = true;
+            _pemutar.AturPosisi(0);
+            _pemutar.Putar();
+            _sedangMain = true;
+            PerbaruiTombolPutar();
+            PerbaruiTampilanVideo(0);
+            return;
+        }
+
+        _sesi.Animasi.PutarUlang();
+        _sedangMain = true;
+        PerbaruiTombolPutar();
         PerbaruiTampilan();
-
-        MessageBox.Show(
-            this,
-            $"Video selesai. Kuis mini benar {_miniBenar} dari {_miniTotal}.\n" +
-            "Lanjutkan ke kuis final untuk mengukur pemahamanmu.",
-            "Video selesai",
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Information);
-
-        DialogResult = DialogResult.OK;
-        Close();
+        Jadwalkan();
     }
 
     private static Color Campur(Color a, Color b, double t)

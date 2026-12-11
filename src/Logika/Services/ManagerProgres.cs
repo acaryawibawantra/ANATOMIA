@@ -102,4 +102,18 @@ public class ManagerProgres
         int total = int.TryParse(_penyimpanan.Muat($"{KunciMiniTotal}.{level}"), out var t) ? t : 0;
         return (benar, total);
     }
+
+    /// <summary>
+    /// Menghapus progres sebuah level (video, kuis mini, kuis final) supaya bisa diulang dari awal.
+    /// </summary>
+    public void ResetLevel(int level)
+    {
+        if (level < 1)
+            throw new ArgumentOutOfRangeException(nameof(level), "Level minimal 1.");
+
+        _penyimpanan.Simpan($"{KunciVideo}.{level}", "0");
+        _penyimpanan.Simpan($"{KunciKuisFinal}.{level}", "-1");
+        _penyimpanan.Simpan($"{KunciMiniBenar}.{level}", "0");
+        _penyimpanan.Simpan($"{KunciMiniTotal}.{level}", "0");
+    }
 }

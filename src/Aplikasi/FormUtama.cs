@@ -1,3 +1,4 @@
+using System.Drawing.Drawing2D;
 using Aplikasi.Konten;
 using Aplikasi.Tampilan;
 using Logika.Events;
@@ -15,6 +16,7 @@ public class FormUtama : FormLayar
 
     private readonly KonteksAplikasi _konteks;
     private readonly List<(LevelKonten Level, KartuOrgan Kartu)> _kartu = new();
+    private readonly RingkasanProgres _ringkasan = new();
 
     public FormUtama(KonteksAplikasi konteks)
     {
@@ -24,8 +26,10 @@ public class FormUtama : FormLayar
 
         BangunHeader();
         BangunKonten();
+        BangunRingkasan();
         BangunFooter();
         PerbaruiKartu();
+        PerbaruiRingkasan();
 
         _konteks.Skor.SkorBerubah += SaatSkorBerubah;
     }
@@ -34,26 +38,14 @@ public class FormUtama : FormLayar
     {
         var header = BuatHeader(HeaderTinggi);
 
-        var logo = new KotakIkon
-        {
-            Location = new Point(56, 20),
-            Size = new Size(48, 48),
-            WarnaIsi = Tema.Aksen,
-            Radius = Tema.RadiusTombol,
-            Huruf = "A",
-            FontHuruf = Tema.Judul(30),
-            WarnaSekitar = Tema.Header,
-        };
-
-        header.Controls.Add(logo);
-        header.Controls.Add(Teks("ANATOMIA", Tema.Judul(30), Color.White, 120, 16, 269, 38));
+        header.Controls.Add(Teks("ANATOMIA", Tema.Judul(30), Color.White, 56, 16, 340, 38));
         header.Controls.Add(Teks("Jelajahi tubuh manusia lewat animasi", Tema.Isi(16),
-            Tema.TealLembut, 120, 54, 320, 18));
+            Tema.TealLembut, 56, 54, 340, 18));
 
         var btnBantuan = TombolBaru("Cara Memakai", GayaTombol.Terang, JenisIkon.Bantuan, 984, 20, 189, 48, Tema.Header);
         btnBantuan.Click += (_, _) => TampilkanBantuan("Cara Memakai",
             "1. Pilih satu sistem organ di menu utama.\n" +
-            "2. Pelajari bagian-bagiannya di halaman materi (3D/2D).\n" +
+            "2. Pelajari bagian-bagiannya di halaman materi 3D.\n" +
             "3. Tonton video; kuis mini akan muncul di tengah video.\n" +
             "4. Kerjakan kuis final setelah video selesai.\n" +
             "5. Lihat hasil dan penjelasan di layar Hasil.");
@@ -70,7 +62,7 @@ public class FormUtama : FormLayar
     {
         Controls.Add(Teks("Pilih sistem organ yang ingin kamu pelajari", Tema.JudulTebal(40),
             Tema.TeksUtama, 56, 128, 900, 48));
-        Controls.Add(Teks("Pelajari organnya lewat tampilan 3D/2D, tonton videonya, lalu uji dirimu di kuis final.",
+        Controls.Add(Teks("Pelajari organnya lewat tampilan 3D, tonton videonya, lalu uji dirimu di kuis final.",
             Tema.Isi(19), Tema.TeksSekunder, 56, 180, 900, 27));
 
         int x = 56;
@@ -91,6 +83,31 @@ public class FormUtama : FormLayar
             Controls.Add(kartu);
             x += 402 + 24;
         }
+    }
+
+    /// <summary>Kartu ringkasan progres total di bawah daftar kartu organ.</summary>
+    private void BangunRingkasan()
+    {
+        _ringkasan.Location = new Point(56, 612);
+        _ringkasan.Size = new Size(Lebar - 112, 84);
+        _ringkasan.WarnaSekitar = Tema.LatarHalaman;
+        Controls.Add(_ringkasan);
+    }
+
+    private void PerbaruiRingkasan()
+    {
+        int total = _konteks.Katalog.Count;
+        int selesai = 0;
+
+        foreach (var level in _konteks.Katalog)
+        {
+            if (_konteks.Progres.MuatSkorKuisFinal(level.NomorLevel) >= 0)
+                selesai++;
+        }
+
+        _ringkasan.LevelTotal = total;
+        _ringkasan.LevelSelesai = selesai;
+        _ringkasan.SkorTotal = _konteks.Skor.Skor;
     }
 
     private void BangunFooter()
@@ -164,9 +181,14 @@ public class FormUtama : FormLayar
         using var form = new FormVisualisasiAnatomi(_konteks, level);
         form.ShowDialog(this);
         PerbaruiKartu();
+        PerbaruiRingkasan();
     }
 
-    private void SaatSkorBerubah(object? pengirim, SkorBerubahEventArgs e) => PerbaruiKartu();
+    private void SaatSkorBerubah(object? pengirim, SkorBerubahEventArgs e)
+    {
+        PerbaruiKartu();
+        PerbaruiRingkasan();
+    }
 
     protected override void Dispose(bool disposing)
     {
@@ -174,5 +196,73 @@ public class FormUtama : FormLayar
             _konteks.Skor.SkorBerubah -= SaatSkorBerubah;
 
         base.Dispose(disposing);
+    }
+
+    /// <summary>Kartu ringkasan progres total (skor + jumlah level selesai) dengan progress bar.</summary>
+    private sealed class RingkasanProgres : KontrolDasar
+    {
+        private int _skorTotal;
+        private int _levelSelesai;
+        private int _levelTotal = 1;
+
+        public int SkorTotal
+        {
+            get => _skorTotal;
+            set { _skorTotal = value; Invalidate(); }
+        }
+
+        public int LevelSelesai
+        {
+            get => _levelSelesai;
+            set { _levelSelesai = value; Invalidate(); }
+        }
+
+        public int LevelTotal
+        {
+            get => _levelTotal;
+            set { _levelTotal = Math.Max(1, value); Invalidate(); }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(WarnaSekitar);
+
+            var kartu = new Rectangle(1, 1, Math.Max(1, Width - 2), Math.Max(1, Height - 2));
+            Tema.GambarBulat(g, kartu, Tema.RadiusKartu, Color.White, Tema.NetralGaris, 1.5f);
+
+            // Kiri: judul + progress bar.
+            TextRenderer.DrawText(g, "Progres belajar", Tema.JudulTebal(22),
+                new Rectangle(28, 12, 500, 28), Tema.TeksUtama,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+
+            const int xBar = 28;
+            const int yBar = 52;
+            const int wBar = 700;
+            const int hBar = 12;
+
+            Tema.GambarBulat(g, new Rectangle(xBar, yBar, wBar, hBar), hBar / 2, Tema.NetralTerang);
+
+            double rasio = Math.Clamp((double)LevelSelesai / LevelTotal, 0, 1);
+            int isiW = (int)(wBar * rasio);
+            if (isiW > hBar)
+                Tema.GambarBulat(g, new Rectangle(xBar, yBar, isiW, hBar), hBar / 2, Tema.Primer);
+
+            // Kanan: statistik.
+            GambarStat(g, "Skor total", SkorTotal.ToString(), Width - 386);
+            GambarStat(g, "Level selesai", $"{LevelSelesai}/{LevelTotal}", Width - 196);
+        }
+
+        private static void GambarStat(Graphics g, string label, string nilai, int x)
+        {
+            TextRenderer.DrawText(g, label, Tema.Isi(15),
+                new Rectangle(x, 14, 170, 20), Tema.TeksSekunder,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+
+            TextRenderer.DrawText(g, nilai, Tema.JudulTebal(30),
+                new Rectangle(x, 36, 170, 38), Tema.Primer,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
     }
 }

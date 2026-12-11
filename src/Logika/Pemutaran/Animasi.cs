@@ -96,6 +96,16 @@ public class Animasi
     }
 
     /// <summary>
+    /// Mengembalikan posisi ke frame awal tanpa mengulang checkpoint yang sudah dijawab.
+    /// Dipakai saat pemutaran ulang: pertanyaan yang sudah dijawab dilewati agar tidak dihitung dobel.
+    /// </summary>
+    public void PutarUlang()
+    {
+        _indeks = 0;
+        _aktif = null;
+    }
+
+    /// <summary>
     /// Memajukan animasi satu langkah. Bila frame ini punya checkpoint yang belum dijawab,
     /// animasi berhenti dan memicu <see cref="CheckpointTercapai"/>; selain itu maju ke frame berikutnya.
     /// </summary>

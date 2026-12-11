@@ -7,7 +7,7 @@ using Logika.Models;
 namespace Aplikasi;
 
 /// <summary>
-/// Layar 2 — Halaman Materi 3D/2D (Figma 8:227).
+/// Layar 2 — Halaman Materi 3D (Figma 8:227).
 /// Viewer ilustrasi organ lengkap dengan hotspot bernomor di kiri, serta panel kanan
 /// berisi "Info bagian" (bagian yang dipilih) dan "Alur kuis" (langkah + tombol CTA).
 /// </summary>
@@ -40,6 +40,7 @@ public class FormVisualisasiAnatomi : FormLayar
     private readonly LangkahItem _langkahVideo = new();
     private readonly LangkahItem _langkahKuis = new();
     private readonly Tombol _btnCta = new();
+    private readonly Tombol _btnUlangAwal = new();
 
     private int _terpilih;
 
@@ -107,24 +108,6 @@ public class FormVisualisasiAnatomi : FormLayar
         _kanvas.WarnaPenanda = Tema.Aksen;
         _kanvas.Mode3D = true;
         _kanvas.PenandaDiklik += TampilkanPenanda;
-
-        var toggle = new SegmenGanda
-        {
-            Location = new Point(16, 16),
-            Size = new Size(142, 48),
-            Kiri = "3D",
-            Kanan = "2D",
-            Terpilih = 0,
-            WarnaSekitar = _warnaLatar,
-        };
-        toggle.TerpilihBerubah += (_, _) =>
-        {
-            _kanvas.Mode3D = toggle.Terpilih == 0;
-            _petunjuk.Text = toggle.Terpilih == 0
-                ? "Seret untuk memutar; klik bagian untuk menyorotnya."
-                : "Mode 2D — tampilan datar organ.";
-        };
-        _kanvas.Controls.Add(toggle);
 
         // Kontrol tampilan (perbesar, perkecil, kembalikan) — 52 × 148.
         var btnPlus = new KotakIkon
@@ -312,15 +295,25 @@ public class FormVisualisasiAnatomi : FormLayar
         _langkahKuis.Keterangan = "10 soal campuran untuk mengukur pemahamanmu.";
         _langkahKuis.WarnaSekitar = Color.White;
 
-        _btnCta.Location = new Point(20, 288);
+        _btnCta.Location = new Point(20, 250);
         _btnCta.Size = new Size(380, 48);
         _btnCta.WarnaSekitar = Color.White;
         _btnCta.Click += (_, _) => BukaAlur();
+
+        _btnUlangAwal.Location = new Point(20, 306);
+        _btnUlangAwal.Size = new Size(380, 48);
+        _btnUlangAwal.Text = "Ulangi dari awal";
+        _btnUlangAwal.Gaya = GayaTombol.Sekunder;
+        _btnUlangAwal.IkonJenis = JenisIkon.Ulang;
+        _btnUlangAwal.WarnaSekitar = Color.White;
+        _btnUlangAwal.Visible = false;
+        _btnUlangAwal.Click += (_, _) => UlangiDariAwal();
 
         kartu.Controls.Add(judul);
         kartu.Controls.Add(_langkahVideo);
         kartu.Controls.Add(_langkahKuis);
         kartu.Controls.Add(_btnCta);
+        kartu.Controls.Add(_btnUlangAwal);
         Controls.Add(kartu);
     }
 
@@ -328,6 +321,8 @@ public class FormVisualisasiAnatomi : FormLayar
     {
         bool videoSelesai = _konteks.Progres.VideoSelesai(_level.NomorLevel);
         int skorFinal = _konteks.Progres.MuatSkorKuisFinal(_level.NomorLevel);
+
+        _btnUlangAwal.Visible = skorFinal >= 0;
 
         if (!videoSelesai)
         {
@@ -355,6 +350,28 @@ public class FormVisualisasiAnatomi : FormLayar
         }
 
         _btnCta.Invalidate();
+    }
+
+    /// <summary>Mereset progres level ini lalu memulai lagi dari video + kuis mini.</summary>
+    private void UlangiDariAwal()
+    {
+        var konfirmasi = MessageBox.Show(
+            this,
+            "Ulangi dari awal? Progres video dan kuis level ini akan direset, lalu kamu menonton video lagi dari awal.",
+            "Ulangi dari awal",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+
+        if (konfirmasi != DialogResult.Yes)
+            return;
+
+        _konteks.Progres.ResetLevel(_level.NomorLevel);
+        PerbaruiAlur();
+
+        using var video = new FormAnimasi(_konteks, _level);
+        video.ShowDialog(this);
+
+        PerbaruiAlur();
     }
 
     private void BukaAlur()
