@@ -1,5 +1,6 @@
 namespace Logika.Kuis;
 
+/// <summary>Soal pilihan ganda; jawaban benar bila sama dengan jawaban tersimpan (abaikan besar-kecil huruf).</summary>
 public class PilihanGanda : Pertanyaan
 {
     private readonly string _jawabanBenar;

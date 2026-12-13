@@ -1,5 +1,6 @@
 namespace Logika.Kuis;
 
+/// <summary>Soal isian singkat; jawaban benar bila sama dengan kunci setelah spasi dipangkas (abaikan besar-kecil huruf).</summary>
 public class IsianSingkat : Pertanyaan
 {
     private readonly string _jawabanBenar;

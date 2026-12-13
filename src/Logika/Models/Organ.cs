@@ -1,5 +1,6 @@
 namespace Logika.Models;
 
+/// <summary>Basis abstrak sebuah organ tubuh (nama, letak, fungsi, gambar, dan daftar bagian).</summary>
 public abstract class Organ
 {
     private readonly List<string> _daftarBagian = new();

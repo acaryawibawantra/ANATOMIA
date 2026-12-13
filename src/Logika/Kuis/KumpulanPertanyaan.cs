@@ -1,5 +1,6 @@
 namespace Logika.Kuis;
 
+/// <summary>Kumpulan soal berurutan dengan pemeriksaan jawaban berdasarkan indeks.</summary>
 public class KumpulanPertanyaan
 {
     private readonly List<Pertanyaan> _daftar = new();

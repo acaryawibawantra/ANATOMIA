@@ -5,6 +5,7 @@ using Logika.Services;
 
 namespace Aplikasi;
 
+/// <summary>Titik masuk aplikasi: merakit penyimpanan, manajer, dan konteks lalu membuka menu utama.</summary>
 internal static class Program
 {
     [STAThread]

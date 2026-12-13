@@ -1,5 +1,6 @@
 namespace Logika.Models;
 
+/// <summary>Satu sistem organ (mis. pencernaan) yang menampung daftar organ anggotanya (komposisi, K2).</summary>
 public sealed class SistemOrgan
 {
     private readonly List<Organ> _daftarOrgan = new();

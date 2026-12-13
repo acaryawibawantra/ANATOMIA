@@ -1,5 +1,6 @@
 namespace Logika.Kuis;
 
+/// <summary>Soal benar/salah; jawaban diurai sebagai nilai boolean lalu dibandingkan dengan kunci.</summary>
 public class BenarSalah : Pertanyaan
 {
     private readonly bool _jawabanBenar;

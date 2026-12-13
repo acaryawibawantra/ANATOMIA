@@ -1,5 +1,6 @@
 namespace Logika.Models;
 
+/// <summary>Organ yang tergabung dalam sistem peredaran darah.</summary>
 public sealed class OrganPeredaranDarah : Organ
 {
     public OrganPeredaranDarah(string nama, string letak, string fungsi, string gambarPath)
